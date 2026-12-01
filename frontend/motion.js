@@ -60,6 +60,7 @@ function mountCounters(root, reduced, preview) {
   const settle = () => { cancelAnimationFrame(frame); frame = 0; draw(1); };
   const play = () => {
     if (reduced.matches || frame) return;
+    draw(0);
     const start = performance.now();
     const tick = now => {
       const t = Math.min(1, (now - start) / 1500);
@@ -109,8 +110,8 @@ export function mountMotion(root=document){
     });
     if(manifest){
       const r=manifest.getBoundingClientRect();
-      const p=clamp((innerHeight*.60-r.top-Math.min(r.height,innerHeight)/2)/(innerHeight*.10));
-      words.forEach((word,i)=>word.style.setProperty('--lit',reduced.matches?1:clamp(p*(words.length+2)-i)));
+      const p=clamp((innerHeight-r.top)/(innerHeight+r.height));
+      words.forEach((word,i)=>word.style.setProperty('--lit',reduced.matches||preview?1:clamp(p*1.5-i/Math.max(1,words.length)*.5)));
     }
     const progress=scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight);
     root.querySelector('.scroll-progress')?.style.setProperty('transform',`scaleX(${progress})`);

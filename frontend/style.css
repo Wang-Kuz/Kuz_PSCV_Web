@@ -431,7 +431,7 @@ img, video {
   letter-spacing: -.045em;
 }
 .manifest-word {
-  color: rgb(240 245 246 / calc(.24 + var(--lit, 1) * .76));
+  color: rgb(240 245 246 / calc(.80 + var(--lit, 1) * .20));
   transition: color .12s linear;
 }
 .manifest-section .eyebrow {
