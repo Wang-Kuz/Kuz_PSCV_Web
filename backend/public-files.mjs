@@ -4,10 +4,10 @@ import {WORKSTATION_PAGES} from '../frontend/workstation-pages.js';
 const workstationAssets=new Set([
   'bridge.js','button-state.js','csv-text.js','display-text.js','navigation.js','navigation.css',
   'section-target.js','site-config.js','workstation-pages.js','assets/product.css','assets/js/product.js',
-  'assets/js/studio.js','assets/js/translations.js',
+  'assets/js/studio.js','assets/js/tool-search.js','assets/js/pinned-tools.js','assets/pinned-tools.css','assets/js/translations.js',
   ...['catalog.css','workbench.css','directory.css','studio-layout.css',
       'document.js','downloads.js','excel.js','files.js','image.js','jdk-packages.js','local-tool.js',
-      'sheet-workflows.js','sheet-workbench.js','sheet-workflows.css','file-studio.js','file-studio.css','file-bundle.js',
+      'sheet-workflows.js','sheet-workbench.js','sheet-handoff.js','sheet-workflows.css','file-studio.js','file-studio.css','file-bundle.js',
       'writing.css','writing.js','text-diff.js','subtitles.js','calendar-event.js','writing-operations.js','tool-chart.js',
       'local-operations.js','media.js','media-worker.js','network.js','pdf.js','resource-data.js',
       'resource-directory.js','runtime-packages.js'].map(name=>'tools/'+name),
