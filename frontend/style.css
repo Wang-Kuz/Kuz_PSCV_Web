@@ -2317,12 +2317,22 @@ html[lang="en"] .expertise-item h3 {
 .work-section .project-art {border-radius:3px;border:1px solid color-mix(in srgb,var(--plate-ink) 22%,transparent);background-image:radial-gradient(ellipse at center,color-mix(in srgb,var(--plate-ink) 10%,transparent),transparent 69%),radial-gradient(#aebcce20 .65px,transparent .95px);background-size:auto,16px 16px}
 @media(max-width:650px){.work-section .story-summary {margin-top:18px}.work-section .story-actions {margin-top:18px}}
 
-/* Applied only after the reading observer is installed. */
-@media screen and (prefers-reduced-motion: no-preference) {
-    [data-reading-entrance] { transition: none !important; }
-    [data-reading-entrance="waiting"]:not(:focus-within) { opacity: .18; }
-}
-
 .archive-search select{width:100%;min-height:44px;font:inherit;color:inherit;background:transparent;border:0;border-bottom:1px solid currentColor}.engineering-detail{display:block;font-size:.82rem;color:var(--muted)}.hero-title{overflow-wrap:break-word}
 
 .case-study{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:1rem 2.25rem}.case-study .detail-block{margin:0;padding:1.2rem 0;border-top:1px solid #8395a24d}.case-proof{border-inline-start:2px solid #7eada7;padding-inline-start:1.2rem}.project-page .media-gallery[hidden]{display:none}
+
+.section-description, .story-summary, .case-study p { max-inline-size: 68ch; }
+:where(main, footer) :is(a, button, select, input):focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+}
+@media (max-width: 960px) {
+    .filter-bar, .story-actions, .engineering-controls { flex-wrap: wrap; row-gap: .65rem; }
+}
+@media (max-width: 600px), (pointer: coarse) {
+    :is(.filter-bar, .story-actions, .engineering-controls, .engineering-catalog, .contact-actions) :is(a, button) {
+        min-block-size: 44px;
+        display: inline-flex;
+        align-items: center;
+    }
+}

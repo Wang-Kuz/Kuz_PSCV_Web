@@ -1,4 +1,3 @@
-import {centerObserver, mountReadingEntrances} from './center-observer.js?v=reading';
 import {CASE_DEFAULTS} from './engineering-content.js';
 import {caseActions,renderLab,mountJourney} from './journey.js';
 import {guideProjects,customerHeadline,publicDestination,linkedCases} from './lib.js';
@@ -35,8 +34,6 @@ function rememberArchive(){
  for(const [key,value] of [['q',projectQuery],['need',need],['skill',filter==='all'?'':filter]])value?url.searchParams.set(key,value):url.searchParams.delete(key);
  history.replaceState(history.state,'',url);
 }
-let revealObserver;
-let revealCleanup;
 let fieldCleanup;
 let motionCleanup;
 let engineeringCleanup,journeyCleanup;
@@ -150,7 +147,7 @@ function renderStats() {
   const grid = make('div', 'stats-grid reveal');
   stats.forEach(([key, value, number], index) => {
     const item = make('div', `stat-item ${index === 0 ? 'stat-primary' : ''}`);
-    const valueElement = make('strong', 'stat-number', String(value)); valueElement.dataset.count = value;
+    const valueElement = make('strong', 'stat-number', String(value));
     append(item, make('span', 'stat-index', number || '∑'), valueElement, make('span', 'stat-label', copy(key)));
     if (index === 0) append(item, make('span', 'stat-snapshot', inventory.fetchedAt?.slice(0, 10) || 'GITHUB'));
     grid.append(item);
@@ -383,50 +380,6 @@ $('#project-dialog').addEventListener('close', () => { $$('#project-dialog video
 $('#project-dialog').addEventListener('click', event => { if (event.target === event.currentTarget) { const r = event.currentTarget.getBoundingClientRect(); if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) event.currentTarget.close(); } });
 document.addEventListener('keydown', event => { if (event.altKey && event.shiftKey && event.code === 'KeyE') location.href = '/Home/editor'; });
 
-function observeReveals() {
- revealObserver?.disconnect();revealCleanup?.();
- const preference=matchMedia('(prefers-reduced-motion: reduce)'),animations=new Set();
- const finish=()=>{if(preference.matches)for(const animation of animations)animation.finish();};
- preference.addEventListener('change',finish);
- revealCleanup=()=>{preference.removeEventListener('change',finish);for(const animation of animations)animation.cancel();animations.clear();};
- const preview=new URL(location.href).searchParams.has('preview');
- const countUp=target=>{
-  if(preference.matches||preview)return;
-  $$('[data-count]',target).forEach(element=>{
-   const total=Number(element.dataset.count),start=performance.now();
-   const tick=now=>{
-    if(!element.isConnected)return;
-    const t=preference.matches ? 1 : Math.min(1,(now-start)/1100);
-    element.textContent=String(Math.round(total*(1-(1-t)**3)));
-    if(t<1)requestAnimationFrame(tick);
-   };
-   requestAnimationFrame(tick);
-  });
- };
- if(document.querySelector('.hero-stage,.engineering-page')){
-  const targets=$$('.reveal:not(.project-story,.gateway-grid,.engineering-service,.stats-grid), .story-copy, .project-art, .gateway-grid > *, .engineering-copy, .engineering-visual, .stat-item, .manifest-inner, .hero-intro, .hero-art, .engineering-hero > .section-description');
-  const stop=preview ? ()=>{} : mountReadingEntrances(targets,{
-   art:'.project-art,.gateway-art,.engineering-visual,.about-visual,.hero-art',
-   onEnter:countUp
-  });
-  const clean=revealCleanup;
-  revealCleanup=()=>{stop();clean();};
-  return;
- }
- revealObserver=centerObserver(entries=>entries.forEach(entry=>{
-  if(!entry.isIntersecting)return;
-  const target=entry.target;
-  revealObserver.unobserve(target);
-  target.classList.add('is-visible');
-  if(preference.matches||preview)return;
-  const animation=target.animate([{opacity:0,translate:'0 32px'},{opacity:1,translate:'0 0'}],
-   {duration:950,easing:'cubic-bezier(.16,1,.3,1)',fill:'backwards'});
-  animations.add(animation);
-  animation.onfinish=()=>animations.delete(animation);
-  countUp(target);
- }));
- $$('.reveal').forEach(element=>revealObserver.observe(element));
-}
 
 
 function render() {
@@ -446,7 +399,7 @@ function render() {
   else if(route==='projects')$('#main').replaceChildren(renderArchive());
   else if(route.startsWith('project-')){const project=visibleProjects().find(p=>'project-'+p.id===route);if(project)openProject(project,true);else $('#main').replaceChildren(make('p','cms-page',language==='zh'?'项目暂未公开。':'Project unavailable.'));}
   else $('#main').replaceChildren(renderHero(), renderManifest(), renderStats(), renderExpertise(), renderWork(), renderAigcGuide({copy,base}), renderGateway('projects'), renderGateway('workstation'), renderAbout(),renderContact({copy,base,site:portfolio.site}));
-  applySite(portfolio); journeyCleanup=mountJourney({base,route,portfolio,copy,localize}); renderFooter(); observeReveals(); fieldCleanup = mountFields(); motionCleanup = mountMotion(); engineeringCleanup=mountEngineeringCarousels();
+  applySite(portfolio); journeyCleanup=mountJourney({base,route,portfolio,copy,localize}); renderFooter(); fieldCleanup = mountFields(); motionCleanup = mountMotion(); engineeringCleanup=mountEngineeringCarousels();
 }
 
 
