@@ -1,7 +1,9 @@
 import {ENGINEERING_SERVICES,CONTACT_DEFAULTS} from './engineering-content.js';
 import {WORKSTATION_PAGES,expandedTools} from './workstation-pages.js';
 export function organizeSite(site,projects=[]){
- const s=structuredClone(site);if(!s.layoutVersion){for(const p of WORKSTATION_PAGES){const found=s.pages.find(x=>x.id===p.id);if(!found)s.pages.push(structuredClone(p));else for(const b of p.blocks.filter(b=>(b.id.startsWith('section-')||b.id.startsWith('button-'))))if(!found.blocks.some(x=>x.id===b.id))found.blocks.push(structuredClone(b));}}const archive=s.pages.find(p=>p.id==='home')?.blocks.find(b=>b.id==='archive');s.pages=s.pages.filter(p=>p.id!=='workstation');
+ const s=structuredClone(site);
+ if(s.publicView===true)return s;
+ if(!s.layoutVersion){for(const p of WORKSTATION_PAGES){const found=s.pages.find(x=>x.id===p.id);if(!found)s.pages.push(structuredClone(p));else for(const b of p.blocks.filter(b=>(b.id.startsWith('section-')||b.id.startsWith('button-'))))if(!found.blocks.some(x=>x.id===b.id))found.blocks.push(structuredClone(b));}}const archive=s.pages.find(p=>p.id==='home')?.blocks.find(b=>b.id==='archive');s.pages=s.pages.filter(p=>p.id!=='workstation');
  const ws=s.pages.find(p=>p.id==='ws-index');if(ws&&!s.layoutVersion){ws.parent='';ws.name='个人工作站';}
  for(const p of s.pages){if(s.layoutVersion)continue;if(p.id==='ws-studio'){p.parent='ws-index';p.name='工具箱';}else if(p.id.startsWith('ws-tools-'))p.parent='ws-studio';else if(p.parent==='workstation')p.parent='ws-index';}
  if(!s.pages.some(p=>p.id==='projects'))s.pages.push({id:'projects',name:'项目展示',parent:'',blocks:[archive||{id:'archive',title:'',text:'',image:'',hidden:false}]});
@@ -14,9 +16,7 @@ export function organizeSite(site,projects=[]){
   const page=s.pages.find(p=>p.id==='ws-index'),source=WORKSTATION_PAGES.find(p=>p.id==='ws-index');
   if(page){
    if(!page.blocks.some(b=>b.id==='button-projects'))page.blocks.push(structuredClone(source.blocks.find(b=>b.id==='button-projects')));
-   for(const [id,field,old]of [['text-6','title','Project Alpha'],['text-7','text','An advanced AI vision system for industrial inspection.']]){
-    const block=page.blocks.find(b=>b.id===id);if(block?.[field]===old)block[field]=source.blocks.find(b=>b.id===id)[field];
-   }
+
   }
   s.layoutVersion=6;
  }
@@ -57,14 +57,17 @@ export function organizeSite(site,projects=[]){
   }
   s.layoutVersion=9;
  }
- if(s.layoutVersion===9){
-  const current=s.pages.find(p=>p.id==='ws-index');
-  const defaults=WORKSTATION_PAGES.find(p=>p.id==='ws-index');
-  for(const [id,field,legacy] of [['text-6','title','Project Alpha'],['text-7','text','An advanced AI vision system for industrial inspection.']]){
-   const block=current?.blocks.find(b=>b.id===id);
-   if(block?.[field]===legacy)block[field]=defaults.blocks.find(b=>b.id===id)[field];
+ if((s.layoutVersion||0)<11){
+  for(const id of ['ws-index','ws-studio']){
+   const page=s.pages.find(p=>p.id===id);
+   const current=WORKSTATION_PAGES.find(p=>p.id===id);
+   if(!page||!current)continue;
+   for(const block of current.blocks.filter(b=>/^(section-product-|product-|button-quick-|catalog-)/.test(b.id))){
+    if(!page.blocks.some(b=>b.id===block.id))page.blocks.push(structuredClone(block));
+   }
+   if(['个人介绍','个人工作站','成长与能力','工具箱'].includes(page.name))page.name=current.name;
   }
-  s.layoutVersion=10;
+  s.layoutVersion=11;
  }
  return s;
 }

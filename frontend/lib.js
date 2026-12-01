@@ -74,3 +74,18 @@ export function publicDestination(site,id,block) {
   const page=site.pages.find(p=>p.id===id && !p.hidden);
   return !!page && (!block || page.blocks.some(b=>b.id===block && !b.hidden));
 }
+
+// Public utilities relevant to the material or files discussed by a service.
+const serviceTools = {
+  archive: ['pdf','整理 PDF 页面','Organize PDF pages'],
+  workflow: ['records','将 JSON 转为 CSV','Convert JSON to CSV'],
+  local: ['downloads','查找开发环境下载','Find development runtimes']
+};
+export function serviceTool(site,topic,lang) {
+  const tool=serviceTools[topic];
+  if(!tool)return null;
+  const page=site.pages.find(p=>p.id==='ws-tools-'+tool[0]&&!p.hidden);
+  const studio=site.pages.find(p=>p.id==='ws-studio'&&!p.hidden);
+  const action=studio?.blocks.find(b=>b.id==='button-lab-'+tool[0]);
+  return page&&action&&!action.hidden&&!action.buttonHidden ? {href:page.legacy,label:tool[lang==='en'?2:1]} : null;
+}

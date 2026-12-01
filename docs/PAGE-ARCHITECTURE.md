@@ -1,11 +1,7 @@
 # 页面与仓库边界
 
-- KuzHomePage：Home 控制中心、页面管理、独立密码认证、配置方案、访问统计与 GitHub 同步入口。
-- Kuz_PSCV_Web：公开品宣、项目列表、基础项目详情和内容数据 API；不再包含工作站源码副本。
-- Personal-Workstation：project/ 下的工作站介绍、工具箱、工具、时间线、视觉与滚动逻辑。
+Kuz_PSCV_Web 提供个人品宣、AIGC 工程、实验室、项目目录和案例。首页、AIGC、关于和联系服务于工程咨询；首页与相关工程方向另有直接可用的文件和数据工具。公开导航只列配置中有效的公开目的地。中文与英文沿用 `kuz-language`。
 
-公开路由：/kuzpscv/、/kuzpscv/?page=projects、/kuzpscv/?page=project-ID、/workstation/index.html、/workstation/studio.html。旧工作站路径兼容跳转。
+Personal-Workstation 维护工作站首页、可检索目录与 24 个浏览器工具。首页提供 JSON 转 CSV 与常用工具，工具目录按任务和文件格式检索。PSCV 通过 `WORKSTATION_ROOT` 读取独立发布目录。服务只提供注册且已发布的 HTML 与工具实际依赖，编辑器下架页面或父级后，直接 HTML 与页面别名也返回 404。隐藏目录卡片会同时撤下其名称、说明及相应快捷入口。旧荣誉、履历、调试页面、数据文件与后端源码退出公共路由。
 
-PSCV 的 loopback 服务通过 WORKSTATION_ROOT 读取单独工作站部署目录，仅提供受限静态文件；不会发布其 Flask 后端。工作站内容配置经 Home 编辑，沿用 revision 校验与原子备份，不改变既有媒体位置。工作站页面目录元数据作为小型集成契约供 Home 与 PSCV 使用，工作站 HTML/CSS/JS 只存在于工作站仓库。
-
-全站语言采用 localStorage kuz-language: zh/en。页面导航与板块选择分离，预览 focus 消息校验同源及父窗口。模板和历史静态数据不是已验证个人事实。
+KuzHomePage 独立认证后管理页面结构、项目、媒体、方案、访问和 GitHub 同步。PSCV 的访客 API 只返回已发布内容。Home 后端用 loopback 会话能力读取完整草稿及私有仓库索引，将公开投影送入同源预览框；已隐藏的合规工具也可以在编辑器预览。公共页面、HTML 分享、无脚本阅读和媒体读取均遵守发布状态。保存与旧版备份使用完整草稿的 revision。接口详见 [服务契约](CONTRACT.md)。

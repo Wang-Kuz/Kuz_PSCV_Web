@@ -1,3 +1,4 @@
+import {mediaUrl} from './site-config.js';
 import {publicText} from './public-text.js';
 import {centerObserver} from './center-observer.js';
 import {ENGINEERING_SERVICES,CONTACT_DEFAULTS} from './engineering-content.js';
@@ -53,7 +54,7 @@ export function renderEngineering({copy,base,site}){
   const build=artwork.get(visual)||[];
   build.push(()=>{
    if(source){
-    const img=el('img','engineering-image');img.alt=caption.textContent;img.decoding='async';img.style.objectFit=block?.fit||'contain';img.src=base+source;slot.replaceChildren(img);
+    const img=el('img','engineering-image');img.alt=caption.textContent;img.decoding='async';img.style.objectFit=block?.fit||'contain';img.src=mediaUrl(source);slot.replaceChildren(img);
    }else slot.replaceChildren(renderEngineeringArt(service.id,kind,copy));
   });
   artwork.set(visual,build);
@@ -81,9 +82,9 @@ export function renderEngineering({copy,base,site}){
 }
 export function renderAigcGuide({copy,base}){const s=el('section','gateway-section gateway-aigc');s.id='aigc-guide';const c=el('div','gateway-copy');const a=el('a','button-primary',copy('gatewayAigcAction'));a.href=base+'/?page=aigc';a.dataset.gatewayAction='';append(c,el('p','eyebrow',copy('gatewayAigcEyebrow')),el('h2','section-title',copy('gatewayAigcTitle')),el('p','section-description',copy('gatewayAigcBody')),a);const art=el('div','gateway-art engineering-guide-art');const canvas=el('canvas','engineering-canvas');canvas.dataset.field='agent';canvas.setAttribute('aria-hidden','true');art.append(canvas);append(s,append(el('div','section-inner gateway-grid reveal'),c,art));return s;}
 export function renderContact({copy,base,site}){
- const contact={...CONTACT_DEFAULTS,...site?.contact},s=el('section','contact-section section-inner reveal');s.id='contact';append(s,el('p','eyebrow','CONTACT'),el('h2','section-title',copy('reachTitle')),el('p','section-description',copy('reachBody')));
+ const contact=site?.publicView?(site.contact||{}):{...CONTACT_DEFAULTS,...site?.contact},s=el('section','contact-section section-inner reveal');s.id='contact';append(s,el('p','eyebrow','CONTACT'),el('h2','section-title',copy('reachTitle')),el('p','section-description',copy('reachBody')));
  const row=el('div','contact-actions');if(contact.email){const email=el('a','contact-email',publicText(contact.email));email.href='mailto:'+contact.email;row.append(email);}
- if(contact.wechat||contact.qr){const dialog=el('dialog','wechat-dialog');dialog.setAttribute('aria-label',copy('reachWechat'));const close=button(copy('reachClose')+' ×',()=>dialog.close());append(dialog,close,el('h2','',copy('reachWechat')));if(contact.qr){const img=el('img');img.src=base+contact.qr;img.alt=copy('reachWechat');img.loading='lazy';dialog.append(img);}if(contact.wechat)append(dialog,el('p','',copy('reachWechatId')),el('code','',contact.wechat));const open=button(copy('reachWechat'),()=>dialog.showModal());const ns='http://www.w3.org/2000/svg',icon=document.createElementNS(ns,'svg');icon.setAttribute('viewBox','0 0 32 28');icon.setAttribute('aria-hidden','true');for(const [cx,cy,rx,ry]of [[12,11,10,8],[22,18,8,7]]){const e=document.createElementNS(ns,'ellipse');for(const [k,v]of Object.entries({cx,cy,rx,ry,fill:'none',stroke:'currentColor','stroke-width':2}))e.setAttribute(k,v);icon.append(e);}open.prepend(icon);open.classList.add('wechat-trigger');dialog.addEventListener('click',e=>{if(e.target===dialog){const rect=dialog.getBoundingClientRect();if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)dialog.close();}});dialog.addEventListener('close',()=>open.focus());row.append(open,dialog);}
+ if(contact.wechat||contact.qr){const dialog=el('dialog','wechat-dialog');dialog.setAttribute('aria-label',copy('reachWechat'));const close=button(copy('reachClose')+' ×',()=>dialog.close());append(dialog,close,el('h2','',copy('reachWechat')));if(contact.qr){const img=el('img');img.src=mediaUrl(contact.qr);img.alt=copy('reachWechat');img.loading='lazy';dialog.append(img);}if(contact.wechat)append(dialog,el('p','',copy('reachWechatId')),el('code','',contact.wechat));const open=button(copy('reachWechat'),()=>dialog.showModal());const ns='http://www.w3.org/2000/svg',icon=document.createElementNS(ns,'svg');icon.setAttribute('viewBox','0 0 32 28');icon.setAttribute('aria-hidden','true');for(const [cx,cy,rx,ry]of [[12,11,10,8],[22,18,8,7]]){const e=document.createElementNS(ns,'ellipse');for(const [k,v]of Object.entries({cx,cy,rx,ry,fill:'none',stroke:'currentColor','stroke-width':2}))e.setAttribute(k,v);icon.append(e);}open.prepend(icon);open.classList.add('wechat-trigger');dialog.addEventListener('click',e=>{if(e.target===dialog){const rect=dialog.getBoundingClientRect();if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)dialog.close();}});dialog.addEventListener('close',()=>open.focus());row.append(open,dialog);}
  s.append(row);return s;
 }
 export function mountEngineeringCarousels(){const cleanups=[];

@@ -1,8 +1,9 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {organizeSite} from '../frontend/page-structure.js';import {splitScroll} from '../frontend/scroll-flow.js';
-test('project guide replaces only untouched placeholders and preserves custom content and later removal',()=>{
+test('legacy workstation text stays in the editor while product blocks are added once',()=>{
  const input={layoutVersion:5,header:{links:[]},pages:[{id:'home',blocks:[]},{id:'ws-index',blocks:[{id:'text-6',title:'Project Alpha'},{id:'text-7',text:'My custom description'}]}]};
  const result=organizeSite(input),page=result.pages.find(p=>p.id==='ws-index');
- assert.equal(page.blocks.find(b=>b.id==='text-6').title,'Project work');
+ assert.equal(page.blocks.find(b=>b.id==='text-6').title,'Project Alpha');
+ assert.ok(page.blocks.some(b=>b.id==='product-title'));
  assert.equal(page.blocks.find(b=>b.id==='text-7').text,'My custom description');
  assert.equal(page.blocks.find(b=>b.id==='button-projects').href,'/?page=projects');
  page.blocks=page.blocks.filter(b=>b.id!=='button-projects');assert.deepEqual(organizeSite(result),result);

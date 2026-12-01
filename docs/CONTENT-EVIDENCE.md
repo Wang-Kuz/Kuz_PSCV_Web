@@ -120,3 +120,7 @@
 | Titanic 分类学习资料 | [README.md](https://github.com/Wang-Kuz/YLZ34-Project/blob/main/README.md) `e63bee477ff1d9550fc8a1bf7f21dda6a6b23083`；[docs/数据字典与质量.md](https://github.com/Wang-Kuz/YLZ34-Project/blob/main/docs/%E6%95%B0%E6%8D%AE%E5%AD%97%E5%85%B8%E4%B8%8E%E8%B4%A8%E9%87%8F.md) `5c9245a2b2a8c0b8a5218254292591a6b834fd9a` |
 | ZZC-T 桌面通讯录 | [README.md](https://github.com/Wang-Kuz/ZZC-T_Contact_System/blob/main/README.md) `7275803f5edfc2ff06bd12515e8e36e164b48ffc`；[src/main/java/com/contact/system/App.java](https://github.com/Wang-Kuz/ZZC-T_Contact_System/blob/main/src/main/java/com/contact/system/App.java) `698a9fe4e51935c062e3843cf1f181a612d63352`；[src/main/java/com/contact/system/dao/ContactDAO.java](https://github.com/Wang-Kuz/ZZC-T_Contact_System/blob/main/src/main/java/com/contact/system/dao/ContactDAO.java) `82420357ea15f783ab25e235963798bd73109c1a`；[pom.xml](https://github.com/Wang-Kuz/ZZC-T_Contact_System/blob/main/pom.xml) `14f3045ad6da0c1a8b0de3202adefb4ad2c8f895` |
 | Kuz 个人作品集与电子简历 | [README.md](https://github.com/Wang-Kuz/Kuz_PSCV_Web/blob/main/README.md) |
+
+## 2026-12-02 工具工作站条目复核
+
+根据 Personal-Workstation 的 project/index.html、studio.html、workstation-pages.js 和项目内实际工具，更新工具工作站案例的双语摘要。26 页注册表由首页、目录及 24 个工具组成。可从首页进行 JSON 转 CSV，目录包括 PDF、图片、表格和校验工具。历史资料中的时间线与荣誉属于旧版本，现行公开简介采用上列工具实况。对其他已发布工程案例保留原有事实与核验口径。

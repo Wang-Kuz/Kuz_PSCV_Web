@@ -4,7 +4,7 @@ import {caseActions,renderLab,mountJourney} from './journey.js';
 import {guideProjects,customerHeadline,publicDestination,linkedCases} from './lib.js';
 import {renderEngineering,renderAigcGuide,renderContact,mountEngineeringCarousels} from './engineering.js';
 import {organizeSite} from './page-structure.js';
-import {base,applySite,defaults} from './site-config.js';
+import {base,applySite,defaults,mediaUrl} from './site-config.js';
 import { COPY_DEFAULTS as defaultCopy } from './copy.js';
 import { mountFields } from './field.js';
 import { mountMotion } from './motion.js';
@@ -149,7 +149,7 @@ function renderStats() {
   const projects = visibleProjects();
   const count = category => projects.filter(p => p.categories?.includes(category)).length;
   const stats = [
-    ['statsRepositories', inventory.repositories?.length || 0], ['statsAI', projects.filter(p => p.categories?.some(c => ['ai', 'agent', 'rag'].includes(c))).length],
+    ['statsRepositories', inventory.total ?? inventory.repositories?.length ?? 0], ['statsAI', projects.filter(p => p.categories?.some(c => ['ai', 'agent', 'rag'].includes(c))).length],
     ['statsEnterprise', count('enterprise')], ['statsManagement', count('management')], ['statsSoftware', count('software')], ['statsAlgorithm', count('algorithm')],
   ];
   const grid = make('div', 'stats-grid reveal');
@@ -221,7 +221,10 @@ function renderGateway(kind){
  const projects=kind==='projects',key=projects?'gatewayProjects':'gatewayWorkstation';
  const section=make('section','gateway-section gateway-'+kind);section.id=projects?'projects-guide':'workstation-guide';
  const content=make('div','gateway-copy');append(content,eyebrow(copy(key+'Eyebrow')),heading(copy(key+'Title')),make('p','section-description',copy(key+'Body')));
- const action=append(link(copy(key+'Action'),projects?base+'/?page=projects':'/workstation/index.html','button-primary'),arrow());action.dataset.gatewayAction='';content.append(action);
+ if(publicDestination(portfolio.site,projects?'projects':'ws-index',projects?'archive':null)){
+   const action=link(copy(key+'Action'),projects?base+'/?page=projects':'/workstation/index.html','button-primary');
+   action.dataset.gatewayAction='';content.append(action);
+ }
  const art=make('div','gateway-art');art.setAttribute('aria-hidden','true');
  if(projects){
    art.removeAttribute('aria-hidden');
@@ -232,7 +235,14 @@ function renderGateway(kind){
      append(row,text,arrow());art.append(row);
    }
  }
- else{const orbit=make('div','gateway-orbit');orbit.append(make('span','gateway-core','K'));for(const word of ['BUILD','EXPLORE','CREATE'])orbit.append(make('span','gateway-node',word));art.append(orbit);}
+ else {
+   art.removeAttribute('aria-hidden');
+   const tools=[['pdf','PDF 工具','PDF tools'],['image','图片处理','Image tools'],['records','JSON 转 CSV','JSON to CSV']];
+   for(const [id,zh,en] of tools) {
+     const page=portfolio.site.pages.find(p=>p.id==='ws-tools-'+id);
+     if(page)art.append(link(language==='zh'?zh:en,page.legacy,'guide-project'));
+   }
+ }
  append(section,append(make('div','section-inner gateway-grid reveal'),content,art));return section;
 }
 
@@ -274,7 +284,7 @@ function renderArchive() {
   select.value=need;select.onchange=()=>{need=select.value;rememberArchive();renderArchiveRows(rows);};byNeed.append(select);
   const tools = make('div', 'archive-tools');
   append(tools, searchLabel, byNeed, filters);
-  append(inner, tools, rows, make('p', 'archive-note', copy('privateNote'))); section.append(inner); return section;
+  append(inner, tools, rows); section.append(inner); return section;
 }
 
 function renderArchiveRows(rows) {
@@ -318,7 +328,7 @@ function renderArchiveRows(rows) {
     append(detail, append(make('span', 'archive-name'), make('strong', '', localize(project.name)), make('span', '', localize(project.summary))));
     const tech = make('div', 'archive-tech');
     project.tech.slice(0, 3).forEach(t => tech.append(tag(t)));
-    append(article, detail, tech, externalLink(copy('githubLabel'), project.github, 'archive-github'));
+    append(article, detail, tech, project.github && externalLink(copy('githubLabel'), project.github, 'archive-github'));
     rows.append(article);
   });
 }
@@ -354,7 +364,7 @@ function renderProject(project) {
   article.setAttribute('aria-labelledby', 'project-title');
   const head = make('header', 'dialog-head');
   const title = make('h1', '', localize(project.name)); title.id = 'project-title';
-  const source = externalLink(copy('projectGithub') + ' · ' + copy('githubLabel'), project.github, 'text-link');
+  const source = project.github && externalLink(copy('projectGithub') + ' · ' + copy('githubLabel'), project.github, 'text-link');
   append(head, eyebrow(project.categories.map(c => localize(categories[c] || c)).join(' / ')), title, make('p', 'dialog-tagline', localize(project.tagline)));
   const intro = make('p', 'dialog-summary', localize(project.summary));
   const tech = make('div', 'tech-list'); project.tech.forEach(t => tech.append(tag(t)));
@@ -367,7 +377,7 @@ function renderProject(project) {
   media.forEach(m => {
     const figure = make('figure', `media-item media-${m.type}`);
     if (m.type === 'video') {
-      const video = make('video'); video.src = base + m.url; video.controls = true; video.preload = 'metadata'; video.playsInline = true;
+      const video = make('video'); video.src = mediaUrl(m.url); video.controls = true; video.preload = 'metadata'; video.playsInline = true;
       video.setAttribute('aria-label', localize(m.title));
       append(figure, video, make('figcaption', '', localize(m.title)));
       if (m.chapters?.length) {
@@ -383,8 +393,8 @@ function renderProject(project) {
       }
       gallery.append(figure);
     } else {
-      const image = make('img'); image.src = base + m.url; image.alt = localize(m.title); image.loading = 'lazy'; image.decoding = 'async';
-      const a = link('', base + m.url); a.target = '_blank'; a.rel = 'noopener'; a.setAttribute('aria-label', `${copy('imageOpen')}: ${localize(m.title)}`); a.append(image);
+      const image = make('img'); image.src = mediaUrl(m.url); image.alt = localize(m.title); image.loading = 'lazy'; image.decoding = 'async';
+      const a = link('', mediaUrl(m.url)); a.target = '_blank'; a.rel = 'noopener'; a.setAttribute('aria-label', `${copy('imageOpen')}: ${localize(m.title)}`); a.append(image);
       append(figure, a, make('figcaption', '', localize(m.title))); images.append(figure);
     }
   });
@@ -400,7 +410,8 @@ function renderProject(project) {
   evidence.id = 'case-evidence';
   const outline = make('nav', 'case-outline');
   outline.setAttribute('aria-label', copy('caseContents'));
-  outline.append(source, link(copy('evidenceLabel'), '#case-evidence', 'text-link'));
+  append(outline, source, link(copy('evidenceLabel'), '#case-evidence', 'text-link'));
+  if (project.id==='personal-workstation' && publicDestination(portfolio.site,'ws-index'))outline.append(link(copy('gatewayWorkstationAction'),'/workstation/index.html','text-link'));
   if (media.length) {
     gallery.id = 'case-media';
     outline.append(link(copy('gallery'), '#case-media', 'text-link'));
@@ -421,7 +432,7 @@ function renderProject(project) {
   $('#main').replaceChildren(article);
 }
 
-document.addEventListener('keydown', event => { if (event.altKey && event.shiftKey && event.code === 'KeyE') location.href = '/Home/editor'; });
+
 
 
 
@@ -450,7 +461,7 @@ function render() {
 
 
 try {
-  const responses = await Promise.all([fetch('/api/portfolio'), fetch('/api/repositories')]);
+  const responses = await Promise.all([fetch(base+'/api/portfolio'), fetch(base+'/api/repositories')]);
   if (responses.some(response => !response.ok)) throw new Error('Unable to load portfolio');
   const [published, repositories] = await Promise.all(responses.map(response => response.json()));
   portfolio = publicPortfolio(published);

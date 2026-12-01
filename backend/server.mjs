@@ -1,8 +1,11 @@
+import {updateWorkstationStory} from './workstation-story.mjs';
 import {publicDocument} from './public-document.mjs';
 import {isIP,BlockList} from 'node:net';
-import {CONTACT_DEFAULTS,JOURNEY_TOPICS} from '../frontend/engineering-content.js';
+import {CONTACT_DEFAULTS} from './contact-defaults.mjs';
+import {JOURNEY_TOPICS} from '../frontend/engineering-content.js';
 import {organizeSite} from '../frontend/page-structure.js';
-import {WORKSTATION_PAGES} from '../frontend/workstation-pages.js';
+import {publishedPortfolio,publishedSite} from '../frontend/published-view.js';
+import {isWorkstationAsset,isPortfolioAsset,workstationRoutes,referencesMedia,workstationDocument} from './public-files.mjs';
 import http from 'node:http';
 import { createReadStream } from 'node:fs';
 import { mkdir, readFile, writeFile, rename, stat, open, unlink, access } from 'node:fs/promises';
@@ -31,6 +34,14 @@ function networkSelf(req){
  const ip=(proxy&&isIP(req.headers['x-real-ip']||'')?req.headers['x-real-ip']:peer).replace(/^::ffff:/i,'');
  const version=isIP(ip);
  return {ip:version?ip:null,public:Boolean(version)&&!privateRanges.check(ip,version===6?'ipv6':'ipv4')};
+}
+function contentPolicy(pathname,preview=false){
+  let policy="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'";
+  if(pathname.startsWith('/workstation/'))policy="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'";
+  if(pathname==='/workstation/tools/media-worker.js')policy="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'";
+  if(pathname==='/workstation/tools/network.html')policy="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://ipwho.is https://api.iplocation.net; object-src 'none'; base-uri 'self'; frame-ancestors 'self'";
+
+  return preview?policy.replace(/base-uri '[^']+'/, "base-uri 'self'"):policy;
 }
 function json(res, status, body) { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(body)); }
 async function requestJson(req) {
@@ -74,7 +85,7 @@ async function sendFile(req, res, file, media = false) {
   let info;
   try { info = await stat(file); } catch (error) { if (error.code === 'ENOENT') throw new HttpError(404, 'File not found'); throw error; }
   if (!info.isFile()) throw new HttpError(404, 'File not found');
-  const headers = { 'Content-Type': TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Content-Length': info.size, 'Cache-Control': media ? 'private, max-age=3600' : 'no-cache' };
+  const headers = { 'Content-Type': TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Content-Length': info.size, 'Cache-Control': media ? 'private, no-store' : 'no-cache' };
   if(!media && path.basename(path.dirname(file))==='vendor'){
     const tag='W/"'+info.size.toString(16)+'-'+Math.trunc(info.mtimeMs).toString(16)+'"';
     headers.ETag=tag;
@@ -100,22 +111,34 @@ async function sendFile(req, res, file, media = false) {
   const stream = createReadStream(file, { start, end }); stream.on('error', () => res.destroy()); res.on('close', () => stream.destroy()); stream.pipe(res);
 }
 
-export async function createApp({ root = projectRoot, dataDir = path.join(root, 'local-data'), sync = syncGithub } = {}) {
+export async function createApp({ root = projectRoot, dataDir = path.join(root, 'local-data'), sync = syncGithub, workstationRoot=path.resolve(process.env.WORKSTATION_ROOT||path.join(projectRoot,'../Personal-Workstation/project')) } = {}) {
   const uploads = path.join(dataDir, 'uploads'); const backups = path.join(dataDir, 'backups'); const runtime = path.join(dataDir, 'portfolio.json');
   await Promise.all([mkdir(uploads, { recursive: true }), mkdir(backups, { recursive: true })]);
   const token = randomBytes(32).toString('hex'); let queue = Promise.resolve(); let syncInProgress = false; const visits=new Map();
+  const seed=await readJson(path.join(root,'data','portfolio.seed.json'));
+  const workstationStory=seed.projects.find(p=>p.id==='personal-workstation');
   const current = async () => {
-    let value;try { value=await readJson(runtime); } catch(error){if(error.code!=='ENOENT')throw error;value=await readJson(path.join(root,'data','portfolio.seed.json'));}
+    let value;try { value=await readJson(runtime); } catch(error){if(error.code!=='ENOENT')throw error;value=structuredClone(seed);}
     // Only hydrate absent configuration; never erase an explicitly saved contact/media choice.
     value.site??={header:{visible:true,autoHide:true,brand:'KUZ',links:[]},pages:[{id:'home',name:'个人品宣',parent:'',blocks:['home','manifest','numbers','expertise','work','about'].map(id=>({id,title:'',text:'',image:'',hidden:false}))}]};
     if(!value.site.contact){value.site.contact=structuredClone(CONTACT_DEFAULTS);try{await access(path.join(uploads,CONTACT_DEFAULTS.qr.slice(7)));}catch(error){if(error.code!=='ENOENT')throw error;value.site.contact.qr='';}}
+    updateWorkstationStory(value.projects,workstationStory);
     value.site=organizeSite(value.site,value.projects);
     return value;
+  };
+  const inventory=async()=>{
+    try{return await readJson(path.join(dataDir,'repositories.json'));}
+    catch(error){if(error.code!=='ENOENT')throw error;try{return await readJson(path.join(root,'data','repositories.json'));}
+      catch(seedError){if(seedError.code!=='ENOENT')throw seedError;return {repositories:[]};}}
+  };
+  const published=async()=>{
+    const [full,repos]=await Promise.all([current(),inventory()]);
+    return publishedPortfolio(full,repos);
   };
   const serialize = fn => { const operation = queue.then(fn); queue = operation.catch(() => {}); return operation; };
   const server = http.createServer(async (req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Referrer-Policy', 'no-referrer'); res.setHeader('X-Frame-Options', 'SAMEORIGIN');
-    res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'");
+    res.setHeader('Content-Security-Policy',contentPolicy('/'));
     try {
       const port = server.address()?.port;
       const allowedHosts = new Set([`127.0.0.1:${port}`, `localhost:${port}`]);
@@ -123,23 +146,20 @@ export async function createApp({ root = projectRoot, dataDir = path.join(root, 
       const origin = req.headers.origin;
       if (origin && origin !== `http://${req.headers.host}`) throw new HttpError(403, 'Cross-origin requests are not allowed');
       if (req.headers['sec-fetch-site'] === 'cross-site' && !(req.method === 'GET' && req.headers['sec-fetch-mode'] === 'navigate' && !new URL(req.url, 'http://localhost').pathname.startsWith('/api/'))) throw new HttpError(403, 'Cross-site requests are not allowed');
-      const mutation = !['GET', 'HEAD'].includes(req.method);
-      if (mutation) {
-        const supplied = Buffer.from(req.headers['x-csrf-token'] || ''); const expected = Buffer.from(token);
-        if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) throw new HttpError(403, 'Open the local editor again to refresh your session');
-      }
       const url = new URL(req.url, `http://${req.headers.host}`); let pathname;
       try { pathname = decodeURIComponent(url.pathname); } catch { throw new HttpError(400, 'Invalid URL encoding'); }
-      if(pathname.startsWith('/workstation/'))res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'");
-      if(pathname==='/workstation/tools/media-worker.js')res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'");
-      if(pathname==='/workstation/tools/network.html')res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://ipwho.is https://api.iplocation.net; object-src 'none'; base-uri 'self'; frame-ancestors 'self'");
+      if (!['GET','HEAD'].includes(req.method) || pathname.startsWith('/api/editor/') || pathname==='/api/analytics') {
+        const supplied = Buffer.from(req.headers['x-csrf-token'] || ''); const expected = Buffer.from(token);
+        if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) throw new HttpError(403, 'A local editor session is required');
+      }
+      res.setHeader('Content-Security-Policy',contentPolicy(pathname));
       if(req.method==='GET' && pathname==='/api/network-self')return json(res,200,networkSelf(req));
       if (req.method === 'GET' && pathname === '/api/health') return json(res, 200, { ok: true, app: 'kuz-pscv' });
       if (req.method === 'GET' && pathname === '/api/analytics') return json(res,200,await readJson(path.join(dataDir,'analytics.json')).catch(e=>{if(e.code==='ENOENT')return {startedAt:new Date().toISOString(),counts:{}};throw e;}));
       if (req.method === 'GET' && pathname === '/api/visit') {
         const page=url.searchParams.get('page')||'home';
         if(!/^[a-zA-Z0-9_-]{1,100}$/.test(page))throw new HttpError(400,'Invalid page');
-        const configuration=await current();const known=organizeSite(configuration.site||{header:{links:[]},pages:[{id:'home',parent:'',blocks:[]},...WORKSTATION_PAGES]},configuration.projects).pages;if(!known.some(p=>p.id===page&&!p.hidden))throw new HttpError(404,'Page not found');
+        if(!(await published()).site.pages.some(p=>p.id===page))throw new HttpError(404,'Page not found');
         const stage=url.searchParams.get('stage'),topic=url.searchParams.get('topic');
         if((stage!==null||topic!==null) && (!['view','demo','case','contact'].includes(stage)||!JOURNEY_TOPICS.includes(topic)))throw new HttpError(400,'Unknown interaction');
         const visitor=String(req.headers['x-real-ip']||req.socket.remoteAddress),visitKey=[visitor,page,stage,topic].join('|'),now=Date.now();
@@ -150,10 +170,31 @@ export async function createApp({ root = projectRoot, dataDir = path.join(root, 
         return json(res,200,{ok:true});
       }
       if (req.method === 'GET' && pathname === '/api/session') return json(res, 200, { token });
-      if (req.method === 'GET' && pathname === '/api/portfolio') return json(res, 200, await current());
-      if (req.method === 'GET' && pathname === '/api/repositories') return json(res, 200, await readJson(path.join(dataDir,'repositories.json')).catch(e=>{if(e.code!=='ENOENT')throw e;return readJson(path.join(root,'data','repositories.json'));}));
+      if(req.method==='GET'&&pathname==='/api/editor/preview'){
+        const full=await current();
+        const editable=publishedSite(full.site,full.projects,{includeHidden:true});
+        const page=editable.pages.find(p=>p.id===url.searchParams.get('page'));
+        if(!page)throw new HttpError(404,'Page not found');
+        const filename=page.legacy?path.join(workstationRoot,page.legacy.slice('/workstation/'.length)):path.join(root,'frontend/index.html');
+        let html=await readFile(filename,'utf8');
+        if(!page.legacy)html=html.replace(/(href|src)="\/(?!\/)/g,'$1="/kuzpscv/');
+        const directory=page.legacy?path.posix.dirname(page.legacy)+'/':'/kuzpscv/';
+        html=html.replace(/<head>/i,'<head><base href="'+directory+'">');
+        res.setHeader('Content-Security-Policy',contentPolicy(page.legacy||'/',true));
+        res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'private, no-store','X-Robots-Tag':'noindex'});
+        res.end(html);return;
+      }
+      if (req.method==='GET' && pathname==='/api/editor/portfolio')return json(res,200,await current());
+      if (req.method==='GET' && pathname==='/api/editor/repositories')return json(res,200,await inventory());
+      if (req.method==='GET' && pathname==='/api/portfolio')return json(res,200,await published());
+      if (req.method==='GET' && pathname==='/api/repositories') {
+        const all=await inventory();
+        const repositories=all.repositories.filter(r=>r.visibility?.toLowerCase()==='public').map(({name,url})=>({name,url,visibility:'public'}));
+        return json(res,200,{fetchedAt:all.fetchedAt,total:all.repositories.length,repositories});
+      }
       if (req.method === 'PUT' && pathname === '/api/portfolio') {
         const body = validatePortfolio(await requestJson(req));
+        if(body.site?.publicView)throw new HttpError(400,'Load the complete editor document before saving');
         const saved = await serialize(async () => {
           const previous = await current(); if (body.revision !== previous.revision) throw new HttpError(409, 'Content changed in another editor. Reload before saving.');
           for (const project of body.projects) for (const media of project.media) {
@@ -171,9 +212,11 @@ export async function createApp({ root = projectRoot, dataDir = path.join(root, 
         syncInProgress = true;
         try { return json(res, 200, await sync({ root,runtimeDir:dataDir })); } finally { syncInProgress = false; }
       }
-      if (['GET', 'HEAD'].includes(req.method) && pathname.startsWith('/media/')) {
-        const name = pathname.slice(7); if (!mediaNamePattern.test(name)) throw new HttpError(404, 'Media not found');
-        return await sendFile(req, res, path.join(uploads, name), true);
+      if (['GET','HEAD'].includes(req.method) && (pathname.startsWith('/media/') || pathname.startsWith('/api/editor/media/'))) {
+        const name=pathname.slice(pathname.lastIndexOf('/')+1);
+        const privateRead=pathname==='/api/editor/media/'+name;
+        if(!mediaNamePattern.test(name)||(!privateRead&&(pathname!=='/media/'+name||!referencesMedia(await published(),pathname))))throw new HttpError(404,'Media not found');
+        return await sendFile(req,res,path.join(uploads,name),true);
       }
       if (['GET','HEAD'].includes(req.method) && pathname==='/robots.txt') {
         const rules=await readFile(path.join(root,'frontend','robots.txt'));
@@ -181,25 +224,48 @@ export async function createApp({ root = projectRoot, dataDir = path.join(root, 
         return res.end(req.method==='GET'?rules:undefined);
       }
       if (['GET','HEAD'].includes(req.method) && ['/', '/index.html'].includes(pathname)) {
-        if(url.searchParams.get('page')==='workstation'){
-          res.writeHead(302,{Location:'../workstation/index.html'+(url.searchParams.has('preview')?'?preview=1':'')});
-          return res.end();
+        const data=await published();
+        const id=url.searchParams.get('page')||'home';
+        const page=data.site.pages.find(p=>p.id===(id==='workstation'?'ws-index':id));
+        if(page?.legacy && url.searchParams.get('format')!=='text') {
+          const query=new URLSearchParams();
+          if(url.searchParams.get('lang')==='en')query.set('lang','en');
+          if(url.searchParams.has('preview'))query.set('preview','1');
+          res.writeHead(302,{Location:page.legacy+(query.size?'?'+query:'')});return res.end();
         }
         const template=await readFile(path.join(root,'frontend','index.html'),'utf8');
         const preview=url.searchParams.has('preview');
-        const {html,plain,status}=preview?{html:template,status:200}:publicDocument(template,await current(),url.searchParams.get('page')||'home',{lang:url.searchParams.get('lang')==='en'?'en':'zh',base:process.env.KUZ_PUBLIC_URL||'./'});
+        const {html,plain,status}=publicDocument(template,data,page?.id||id,{lang:url.searchParams.get('lang')==='en'?'en':'zh',base:process.env.KUZ_PUBLIC_URL||'./'});
         if(preview||status===404)res.setHeader('X-Robots-Tag','noindex');
-        const text=!preview && url.searchParams.get('format')==='text';
+        const text=url.searchParams.get('format')==='text';
         const body=text?plain:html;
         res.writeHead(status,{'Content-Type':(text?'text/plain':'text/html')+'; charset=utf-8','Content-Length':Buffer.byteLength(body),'Cache-Control':'no-cache'});
         return res.end(req.method==='GET'?body:undefined);
       }
-      if(['/admin','/admin/'].includes(pathname)){res.writeHead(302,{Location:'/Home/editor'});return res.end();}
+
       if (['GET', 'HEAD'].includes(req.method) && !pathname.startsWith('/api/')) {
-        const relative = pathname === '/' ? 'index.html' : ['/admin', '/admin/'].includes(pathname) ? 'admin.html' : pathname.slice(1);
-        if (!/^[a-zA-Z0-9_./-]+$/.test(relative) || relative.split('/').some(p => p.startsWith('.')) || !Object.hasOwn(TYPES, path.extname(relative))) throw new HttpError(404, 'Not found');
-        const isWorkstation=relative.startsWith('workstation/');
-        const frontend = isWorkstation ? path.resolve(process.env.WORKSTATION_ROOT || path.join(projectRoot,'../Personal-Workstation/project')) : path.join(root, 'frontend'); const file = path.resolve(frontend, isWorkstation?relative.slice(12):relative);
+        if(pathname==='/workstation'){
+          res.writeHead(308,{Location:'/workstation/'+url.search});return res.end();
+        }
+        if(pathname==='/workstation/')pathname='/workstation/index.html';
+        const isWorkstation=pathname.startsWith('/workstation/');
+        if(isWorkstation) {
+          const route=workstationRoutes.get(pathname);
+          if(route){
+            const {site}=await published();
+            const page=site.pages.find(p=>p.id===route);
+            if(!page)throw new HttpError(404,'Page not found');
+            const file=path.join(workstationRoot,pathname.slice('/workstation/'.length));
+            let source;
+            try{source=await readFile(file,'utf8');}catch(error){if(error.code==='ENOENT')throw new HttpError(404,'File not found');throw error;}
+            const body=workstationDocument(source,site,page);
+            res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Content-Length':Buffer.byteLength(body),'Cache-Control':'no-cache'});
+            res.end(req.method==='HEAD'?undefined:body);return;
+          }
+          if(!isWorkstationAsset(pathname))throw new HttpError(404,'File not found');
+        } else if(!isPortfolioAsset(pathname))throw new HttpError(404,'File not found');
+        const frontend=isWorkstation?workstationRoot:path.join(root,'frontend');
+        const file=path.join(frontend,pathname.slice(isWorkstation?'/workstation/'.length:1));
         if (!file.startsWith(`${frontend}${path.sep}`)) throw new HttpError(404, 'Not found');
         return await sendFile(req, res, file);
       }

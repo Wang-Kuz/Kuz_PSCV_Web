@@ -1,5 +1,5 @@
 import {CASE_DEFAULTS,ENGINEERING_SERVICES,JOURNEY_TOPICS} from './engineering-content.js';
-import {linkedCases} from './lib.js';
+import {linkedCases,serviceTool} from './lib.js';
 
 const ui=(zh,en)=>document.documentElement.lang.startsWith('zh')?zh:en;
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n;}
@@ -126,6 +126,8 @@ export function mountJourney(env){
  for(const s of sections.filter(s=>s.id.startsWith('service-'))){
   const id=s.id.slice(8),row=el('div','service-journey');
   if(id==='rag'&&blockVisible(portfolio,'rag-lab','lab-demo'))row.append(link(copy('labTry'),base+'/?page=rag-lab&topic=rag'));
+  const tool=serviceTool(portfolio.site,id,document.documentElement.lang.startsWith('zh')?'zh':'en');
+  if(tool)row.append(link(tool.label,tool.href));
   const related=caseActions(portfolio,id,base,env.localize);
   if(related.length){const examples=el('div','case-references');examples.append(el('small','',id==='rag'?copy('labRelated'):copy('capabilityProjects')),...related);row.append(examples);}
   if(blockVisible(portfolio,'home','contact'))row.append(contactLink(base,id));

@@ -1,5 +1,5 @@
 import {publicPortfolio, publicText} from '../frontend/public-text.js';
-import {guideProjects,linkedCases,customerHeadline,publicDestination} from '../frontend/lib.js';
+import {guideProjects,linkedCases,customerHeadline,publicDestination,serviceTool} from '../frontend/lib.js';
 import {COPY_DEFAULTS} from '../frontend/copy.js';
 import {ENGINEERING_SERVICES,CASE_DEFAULTS} from '../frontend/engineering-content.js';
 
@@ -71,13 +71,16 @@ export function publicDocument(template, published, id, {lang='zh',base='./'}={}
       if(!block.buttonHidden){
        const topic=key.slice(8);
        if(topic==='rag'&&canRead('rag-lab','lab-demo'))extra+=anchor(copy('labTry'),pageUrl('rag-lab'));
+       const tool=serviceTool(site,topic,lang);if(tool)extra+=anchor(tool.label,tool.href);
        extra+=related(topic);if(canRead('home','contact'))extra+=anchor(t('聊聊类似需求','Discuss this need'),'./?topic='+topic+'#contact');
       }
     } else if(key==='archive' && id==='projects'){
       const items=projects.filter(p=>p.visible!==false && canRead('project-'+p.id,'project-detail'));
-      extra='<ul>'+items.map(p=>'<li>'+anchor(local(p.name),pageUrl('project-'+p.id))+paragraph(local(p.summary))+'</li>').join('')+'</ul>';
+      extra='<ul>'+items.map(p=>'<li>'+anchor(local(p.name),pageUrl('project-'+p.id))+paragraph(local(p.summary))+(p.github?anchor(copy('projectGithub'),p.github):'')+'</li>').join('')+'</ul>';
     } else if(key==='project-detail' && project){
       title=local(project.name);body=local(project.summary);
+      if(!block.buttonHidden&&project.github)extra+=anchor(copy('projectGithub'),project.github);
+      if(!block.buttonHidden&&project.id==='personal-workstation'&&pages.has('ws-index'))extra+=anchor(copy('gatewayWorkstationAction'),pages.get('ws-index').legacy);
       if(!block.buttonHidden&&canRead('home','contact'))extra+=anchor(t('讨论类似项目','Discuss a similar project'),'./?project='+encodeURIComponent(project.id)+'#contact');
       for(const field of ['role','problem','solution','outcome']){
         if(local(project[field]))extra+=subheading(copy(field+'Label'))+paragraph(local(project[field]));
@@ -121,7 +124,7 @@ export function publicDocument(template, published, id, {lang='zh',base='./'}={}
   const html=template.replace('<html lang="zh-CN">','<html lang="'+t('zh-CN','en')+'">').replace(/<meta name="description"[^>]*>/,()=>'<meta name="description" content="'+escape(description)+'">'+meta).replace('<!-- PUBLIC_CONTENT -->',()=>main)
     .replace(/<title>[^<]*<\/title>/,()=>'<title>'+escape(heading)+' · '+escape(profile.name)+'</title>');
   // Only decode entities after stripping markup from our own escaped document.
-  const plain=main.replace(/<\/(?:h[123]|p|a|li|section)>/g,'\n').replace(/<[^>]*>/g,'')
+  const plain=main.replace(/<a href='(https:\/\/github\.com\/[^']+)'>([^<]*)<\/a>/g,(_,url,label)=>label+' ('+url+')\n').replace(/<\/(?:h[123]|p|a|li|section)>/g,'\n').replace(/<[^>]*>/g,'')
     .replace(/&(amp|lt|gt|quot|#39);/g,(_,name)=>({amp:'&',lt:'<',gt:'>',quot:'"', '#39':"'"}[name]));
   return {html,plain:heading+'\n\n'+plain.trim()+'\n',status:unavailable?404:200};
 }
