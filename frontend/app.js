@@ -111,6 +111,12 @@ function renderHero() {
     append(make('div', 'field-coordinate'), make('span', '', copy('fieldTitle')), make('span', '', copy(matchMedia('(hover: hover)').matches ? 'fieldInteraction' : 'fieldTouchInteraction'))));
   const foot = append(make('div', 'hero-base'), make('p', '', copy('heroEyebrow')),
     append(link(copy('heroFootnote'), '#manifest', 'scroll-hint'), make('span', 'scroll-line')));
+  const contents = make('nav', 'hero-contents');
+  contents.setAttribute('aria-label', copy('homeContents'));
+  for (const [id, label] of [['numbers', 'statsEyebrow'], ['expertise', 'expertiseEyebrow'], ['about', 'aboutEyebrow']]) {
+    if (publicDestination(portfolio.site, 'home', id)) contents.append(link(copy(label), '#' + id, ''));
+  }
+  if (contents.childElementCount) foot.append(contents);
   append(hero, back, body, art, foot);stage.append(hero);
   return stage;
 }
@@ -236,7 +242,7 @@ const caseNeeds=[
 function renderArchive() {
   const section = make('section', 'archive-section light-section'); section.id = 'archive';
   const inner = make('div', 'section-inner');
-  append(inner, append(make('div', 'archive-intro reveal'), eyebrow(copy('archiveEyebrow')), heading(copy('archiveTitle'))));
+  append(inner, append(make('div', 'archive-intro reveal'), eyebrow(copy('archiveEyebrow')), make('h1','section-title',copy('archiveTitle'))));
   const filters = make('div', 'filter-bar reveal'); filters.setAttribute('role', 'group'); filters.setAttribute('aria-label', copy('filterNavigation'));
   [['all', copy('archiveAll')], ...Object.entries(categories).map(([key, value]) => [key, localize(value)])].forEach(([key, label]) => {
     const b = button(label, `filter-button ${filter === key ? 'active' : ''}`, () => {
@@ -263,7 +269,9 @@ function renderArchive() {
   const select=make('select');select.add(new Option(language==='zh'?'全部问题':'All needs',''));
   for(const [id,name,en] of caseNeeds)select.add(new Option(language==='zh'?name:en,id));
   select.value=need;select.onchange=()=>{need=select.value;rememberArchive();renderArchiveRows(rows);};byNeed.append(select);
-  append(inner, searchLabel, byNeed, filters, rows, make('p', 'archive-note', copy('privateNote'))); section.append(inner); return section;
+  const tools = make('div', 'archive-tools');
+  append(tools, searchLabel, byNeed, filters);
+  append(inner, tools, rows, make('p', 'archive-note', copy('privateNote'))); section.append(inner); return section;
 }
 
 function renderArchiveRows(rows) {
@@ -279,6 +287,7 @@ function renderArchiveRows(rows) {
     const searchable = [localize(project.name), localize(project.summary), ...project.tech].join(' ');
     return matchesCategory && searchable.toLocaleLowerCase().includes(query);
   });
+  rows.append(make('p', 'result-count', copy('resultsLabel') + ' · ' + projects.length));
   if (!projects.length) { rows.append(make('p', 'empty-state', copy('archiveEmpty'))); return; }
   projects.forEach((project, i) => {
     const article = make('article', 'archive-row');
@@ -297,6 +306,11 @@ function renderAbout() {
   append(visual, make('span', 'about-k', 'K'), make('span', 'about-orbit'), make('span', 'about-annotation', copy('aboutSignature')), make('span', 'about-year', copy('conceptCuriosity')));
   const content = make('div', 'about-copy reveal');
   append(content, eyebrow(copy('aboutEyebrow')), heading(copy('aboutTitle')), make('p', '', copy('aboutBody')), make('div', 'signature', portfolio.profile.name || 'Kuz'));
+  if (publicDestination(portfolio.site, 'home', 'contact')) {
+    const consult = link(copy('aboutContact'), '#contact', 'text-link');
+    consult.dataset.gatewayAction = '';
+    content.append(append(consult, arrow()));
+  }
   append(inner, visual, content); section.append(inner); return section;
 }
 
@@ -362,6 +376,17 @@ function openProject(project,embedded=false) {
     const choice=details.querySelectorAll('.detail-block h3')[2];
     if(choice)choice.textContent=language==='zh'?'关键工程选择':'Engineering decisions';
     evidence.classList.add('case-proof');
+  }
+  if (embedded) {
+    evidence.id = 'case-evidence';
+    const outline = make('nav', 'case-outline');
+    outline.setAttribute('aria-label', copy('caseContents'));
+    outline.append(link(copy('evidenceLabel'), '#case-evidence', 'text-link'));
+    if (media.length) {
+      gallery.id = 'case-media';
+      outline.append(link(copy('gallery'), '#case-media', 'text-link'));
+    }
+    head.append(outline);
   }
   append(dialog, close, head, intro, tech, details, evidence, gallery);
   if(embedded){close.remove();dialog.id='project-detail';dialog.dataset.editBlock='project-detail';const back=link(language==='zh'?'← 全部项目':'← All projects',base+'/?page=projects','text-link');

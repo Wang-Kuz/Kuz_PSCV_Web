@@ -2358,3 +2358,34 @@ html[lang="en"] .expertise-item h3 {
   from { translate: 0 8px; }
   to { translate: 0 -8px; }
 }
+
+/* Public portfolio: tools, reference material and editorial chapters. */
+.archive-section .archive-tools {
+  display:grid; grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);
+  gap:18px 32px; padding:clamp(18px,3vw,40px);
+  background:#fff; color:#182924; border:1px solid #cdd5d1; border-radius:12px;
+}
+.archive-tools .archive-search { width:auto; max-width:none; margin:0; }
+.archive-tools .filter-bar { grid-column:1/-1; margin:0; }
+.archive-section .archive-list { margin-top:28px; }
+.result-count { padding:0 0 12px; font-size:.83rem; color:#41564f; }
+.project-page .case-outline {display:flex; flex-wrap:wrap; gap:12px 26px; margin-top:18px;}
+.project-page .project-evidence {padding:clamp(20px,3vw,42px); background:#192521; border:1px solid #445d53; border-radius:8px; scroll-margin-top:90px;}
+.project-page .project-details { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr)); gap:12px 36px; }
+.project-page .detail-block {border-top:1px solid #52625b; padding-top:18px; margin-block:12px;}
+.about-copy .text-link {display:inline-flex; margin-top:24px;}
+.hero .hero-actions { align-items:center; padding-block:14px; border-top:1px solid #a8c8d23b; width:fit-content;}
+@media(max-width:650px){
+  .archive-section .archive-tools {grid-template-columns:1fr;gap:16px;}
+  .archive-section .archive-intro {margin-bottom:24px;}
+}
+
+.hero-contents { display:flex; flex-wrap:wrap; gap:6px 20px; }
+.hero-contents a {display:inline-flex;align-items:center;min-height:40px;color:#c5d2d6;font-size:.8rem;text-decoration:underline;text-underline-offset:.3em;}
+@media(max-width:650px){
+  html[lang="zh-CN"] .hero-title {font-size:clamp(30px,9.4vw,55px);max-width:100%;width:100%;text-wrap:balance;}
+  .hero .hero-actions {order:3; flex-direction:row; align-self:flex-start; flex-wrap:wrap; gap:10px 18px; margin:14px 0 4px;}
+  .hero .hero-art {order:4;}
+  .hero .hero-intro {order:5;}
+  .hero .hero-contents {width:100%;}
+}

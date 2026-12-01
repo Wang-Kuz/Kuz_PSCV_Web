@@ -1,5 +1,9 @@
 const pair = (zh, en) => ({ zh, en });
 export const COPY_DEFAULTS = {
+  homeContents: pair('首页章节', 'On this page'),
+  resultsLabel: pair('匹配项目', 'Matching projects'),
+  aboutContact: pair('联系我讨论需求', 'Discuss your project'),
+  caseContents: pair('案例内导航', 'Case navigation'),
 labTitle: pair("制度变了，答案也该变。","When the policy changes, the answer should change."),
 labIntro: pair("选择一份示例差旅制度，再提出一个问题。浏览器会检索条款并摘录原文，切换版本可以核对答案如何变化。","Choose a sample travel policy and ask a question. The browser retrieves and quotes a clause. Switch editions to compare the answer."),
 labPractice: pair("从演示到工程实践","From the demo to engineering practice"),
