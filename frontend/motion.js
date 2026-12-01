@@ -46,8 +46,44 @@ function chapterDial(root) {
     remove() { dial.remove(); }
   };
 }
+function mountCounters(root, reduced, preview) {
+  const grid = root.querySelector('.stats-grid');
+  if (!grid || preview) return () => {};
+  const counters = [...grid.querySelectorAll('[data-total]')];
+  let frame = 0;
+  const draw = progress => {
+    for (const node of counters) {
+      const next = String(Math.round(Number(node.dataset.total) * progress));
+      if (node.textContent !== next) node.textContent = next;
+    }
+  };
+  const settle = () => { cancelAnimationFrame(frame); frame = 0; draw(1); };
+  const play = () => {
+    if (reduced.matches || frame) return;
+    const start = performance.now();
+    const tick = now => {
+      const t = Math.min(1, (now - start) / 1500);
+      draw(1 - (1 - t) ** 2);
+      frame = t < 1 ? requestAnimationFrame(tick) : 0;
+    };
+    frame = requestAnimationFrame(tick);
+  };
+  play();
+  const observer = new IntersectionObserver(entries => {
+    if (entries.some(entry => entry.isIntersecting)) {
+      observer.disconnect();
+      play();
+    }
+  }, {rootMargin: '0px 0px 48px'});
+  observer.observe(grid);
+  reduced.addEventListener('change', settle);
+  return () => { observer.disconnect(); reduced.removeEventListener('change', settle); settle(); };
+}
 export function mountMotion(root=document){
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const preview=new URL(location.href).searchParams.has('preview');
+  document.documentElement.toggleAttribute('data-motion-preview',preview);
+  const stopCounters=mountCounters(root,reduced,preview);
   const fine=matchMedia('(hover: hover) and (pointer: fine)');
   const listeners=[];
   const listen=(target,event,fn,options)=>{target.addEventListener(event,fn,options);listeners.push(()=>target.removeEventListener(event,fn,options));};
@@ -99,5 +135,5 @@ export function mountMotion(root=document){
     listen(element,'pointerleave',reset);listen(reduced,'change',reset);
   });
   update();
-  return()=>{cancelAnimationFrame(frame);disposeInk();dial?.remove();listeners.forEach(fn=>fn());};
+  return()=>{cancelAnimationFrame(frame);disposeInk();stopCounters();dial?.remove();listeners.forEach(fn=>fn());};
 }

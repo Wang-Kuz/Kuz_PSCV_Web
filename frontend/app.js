@@ -147,6 +147,10 @@ function renderStats() {
   stats.forEach(([key, value, number], index) => {
     const item = make('div', `stat-item ${index === 0 ? 'stat-primary' : ''}`);
     const valueElement = make('strong', 'stat-number', String(value));
+    valueElement.dataset.total = String(value);
+    valueElement.setAttribute('aria-hidden', 'true');
+    item.setAttribute('role', 'group');
+    item.setAttribute('aria-label', copy(key) + ': ' + value);
     append(item, make('span', 'stat-index', number || '∑'), valueElement, make('span', 'stat-label', copy(key)));
     if (index === 0) append(item, make('span', 'stat-snapshot', inventory.fetchedAt?.slice(0, 10) || 'GITHUB'));
     grid.append(item);

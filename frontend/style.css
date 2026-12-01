@@ -2336,3 +2336,25 @@ html[lang="en"] .expertise-item h3 {
         align-items: center;
     }
 }
+
+.stat-number { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion-preview]) :is(.story-actions, .hero-actions, .contact-actions) :is(a, button) {
+    transition: translate 180ms ease-out, scale 160ms ease-out;
+  }
+  html:not([data-motion-preview]) :is(.story-actions, .hero-actions, .contact-actions) :focus-visible { translate: 0 -2px; }
+  @media (hover: hover) {
+    html:not([data-motion-preview]) :is(.story-actions, .hero-actions, .contact-actions) :is(a, button):hover { translate: 0 -2px; }
+  }
+  html:not([data-motion-preview]) :is(.story-actions, .hero-actions, .contact-actions) :is(a, button):active { scale: .975; }
+  @supports (animation-timeline: view()) {
+    html:not([data-motion-preview]) :is(.gateway-art, .engineering-visual) {
+      animation: media-camera linear both;
+      animation-timeline: view();
+    }
+  }
+}
+@keyframes media-camera {
+  from { translate: 0 8px; }
+  to { translate: 0 -8px; }
+}
