@@ -2,7 +2,20 @@
 const block = (id, title = '', text = '', options = {}) => ({id, title, text, image:'', hidden:false, ...options});
 const tool = (slug, name, blocks) => ({id:'ws-tools-'+slug, name, parent:'ws-studio', legacy:'/workstation/tools/'+slug+'.html', blocks});
 
+export const workflowTools = [
+    ["sheet-join", "双表对账", "按关键列核对两份表格，找出缺失、改动和重复记录。"],
+    ["images-pdf", "多图转 PDF", "排列图片，选择纸张和边距，合成为一份 PDF。"],
+    ["sheet-clean", "表格清洗去重", "清理空格和空行，按选定的列去重后导出。"],
+    ["batch-rename", "批量文件重命名", "预览命名规则，将重命名后的文件一次打包下载。"],
+    ["contact-sheet", "图片样张拼图", "按列排列多张图片，可标注文件名，导出一张 PNG 样张。"],
+    ["sheet-stack", "多表合并", "按列名合并多份表格，保留每行来源并导出。"],
+    ["text-diff", "文稿版本对比", "对照两版文字，定位增删行并下载差异文件。"],
+    ["subtitles", "字幕转换与校时", "转换 SRT 和 WebVTT，提前或延后整条字幕时间轴。"],
+    ["calendar-event", "跨时区会议日程", "查看各地的会议时间，下载可导入日历的 ICS 文件。"],
+];
+
 export const expandedTools = [
+    ...workflowTools,
     ["lines","名单去重","逐行去空白、去重，保留首次出现的顺序。"],
     ["count","字数与篇幅统计","统计字符、汉字、英文单词、非空行和 UTF-8 字节数。"],
     ["compare","名单核对","核对两份名单，找出新增、移除和共有条目。"],

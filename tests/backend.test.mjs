@@ -269,6 +269,21 @@ test('workstation documents and authenticated preview honor page, parent and car
   assert.equal((await read('/?page=workstation&preview=1')).status,404);
 });
 
+test('image previews can render local image URLs on both the public site and the editor',async t=>{
+ const f=await fixture(t),root=path.join(f.root,'workstation','tools');
+ await mkdir(root,{recursive:true});
+ for(const slug of ['images-pdf','contact-sheet']){
+  await writeFile(path.join(root,slug+'.html'),'<html><head></head><body>Image preview</body></html>');
+  for(const [route,headers] of [['/workstation/tools/'+slug+'.html',{}],['/api/editor/preview?page=ws-tools-'+slug,f.headers]]){
+   const response=await fetch(f.base+route,{headers});
+   assert.equal(response.status,200);
+   const policy=response.headers.get('content-security-policy');
+   assert.match(policy,/img-src [^;]*blob:/);
+   assert.match(policy,/connect-src 'self';/);
+  }
+ }
+});
+
 test('all curated stories remain readable, while source URLs require a public inventory match', async t => {
   const f=await fixture(t);
   await writeFile(path.join(f.root,'frontend/index.html'),'<!-- PUBLIC_CONTENT -->');

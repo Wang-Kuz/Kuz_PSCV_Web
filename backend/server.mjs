@@ -38,6 +38,8 @@ function networkSelf(req){
 function contentPolicy(pathname,preview=false){
   let policy="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'";
   if(pathname.startsWith('/workstation/'))policy="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'";
+  if(pathname==='/workstation/tools/images-pdf.html'||pathname==='/workstation/tools/contact-sheet.html')
+    policy=policy.replace("img-src 'self' data:", "img-src 'self' data: blob:");
   if(pathname==='/workstation/tools/media-worker.js')policy="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'";
   if(pathname==='/workstation/tools/network.html')policy="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://ipwho.is https://api.iplocation.net; object-src 'none'; base-uri 'self'; frame-ancestors 'self'";
 

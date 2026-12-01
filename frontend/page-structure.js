@@ -1,5 +1,5 @@
 import {ENGINEERING_SERVICES,CONTACT_DEFAULTS} from './engineering-content.js';
-import {WORKSTATION_PAGES,expandedTools} from './workstation-pages.js';
+import {WORKSTATION_PAGES,expandedTools,workflowTools} from './workstation-pages.js';
 export function organizeSite(site,projects=[]){
  const s=structuredClone(site);
  if(s.publicView===true)return s;
@@ -68,6 +68,20 @@ export function organizeSite(site,projects=[]){
    if(['个人介绍','个人工作站','成长与能力','工具箱'].includes(page.name))page.name=current.name;
   }
   s.layoutVersion=11;
+ }
+ if((s.layoutVersion||0)<12){
+  const studio=s.pages.find(page=>page.id==='ws-studio');
+  if(studio){
+   const source=WORKSTATION_PAGES.find(page=>page.id===studio.id);
+   for(const [slug] of workflowTools){
+    const id='ws-tools-'+slug;
+    if(!s.pages.some(page=>page.id===id))s.pages.push(structuredClone(WORKSTATION_PAGES.find(page=>page.id===id)));
+    for(const field of ['lab-'+slug+'-name','lab-'+slug+'-intro','button-lab-'+slug]){
+     if(!studio.blocks.some(block=>block.id===field))studio.blocks.push(structuredClone(source.blocks.find(block=>block.id===field)));
+    }
+   }
+  }
+  s.layoutVersion=12;
  }
  return s;
 }

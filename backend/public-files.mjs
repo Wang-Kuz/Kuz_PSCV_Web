@@ -7,6 +7,8 @@ const workstationAssets=new Set([
   'assets/js/studio.js','assets/js/translations.js',
   ...['catalog.css','workbench.css','directory.css','studio-layout.css',
       'document.js','downloads.js','excel.js','files.js','image.js','jdk-packages.js','local-tool.js',
+      'sheet-workflows.js','sheet-workbench.js','sheet-workflows.css','file-studio.js','file-studio.css','file-bundle.js',
+      'writing.css','writing.js','text-diff.js','subtitles.js','calendar-event.js','writing-operations.js','tool-chart.js',
       'local-operations.js','media.js','media-worker.js','network.js','pdf.js','resource-data.js',
       'resource-directory.js','runtime-packages.js'].map(name=>'tools/'+name),
   ...['chart-4.4.7.umd.js','crypto-md5.js','crypto-js.js','ffmpeg-core.js','ffmpeg-core.wasm','mammoth.browser.min.js',
