@@ -2389,3 +2389,7 @@ html[lang="en"] .expertise-item h3 {
   .hero .hero-intro {order:5;}
   .hero .hero-contents {width:100%;}
 }
+
+.project-page .dialog-head .case-outline {display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px;margin:10px 0 0;}
+.project-page .case-outline .text-link {display:inline-flex;align-items:center;min-height:44px;padding-block:4px;margin:0;}
+.project-page .dialog-summary {margin-block:16px;}

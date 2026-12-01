@@ -96,7 +96,10 @@ function renderHero() {
   const title = make('h1', 'hero-title');
   const lines = customerHeadline(localize(portfolio.profile.headline),language).split('\n');
   lines.forEach(line => title.append(make('span', 'hero-line', line)));
-  append(body, status, title, roles, make('p', 'hero-intro', localize(portfolio.profile.intro)));
+  const defaultStatus = language === 'zh' ? '构建中 · 持续迭代' : 'Building · Always evolving';
+  const availability = localize(portfolio.profile.availability).trim();
+  if (availability && availability !== defaultStatus) body.append(status);
+  append(body, title, roles, make('p', 'hero-intro', localize(portfolio.profile.intro)));
   const actions=make('div','hero-actions');
   if(publicDestination(portfolio.site,'aigc','engineering-hero')){
     const primary=link(language==='zh'?'按业务问题找方案':'Explore business needs',base+'/?page=aigc','button-primary');
@@ -334,7 +337,9 @@ function openProject(project,embedded=false) {
   const close = button('×', 'dialog-close', () => dialog.close()); close.setAttribute('aria-label', copy('close'));
   const head = make('header', 'dialog-head');
   const title = make('h2', '', localize(project.name)); title.id = 'dialog-title';
-  append(head, eyebrow(project.categories.map(c => localize(categories[c] || c)).join(' / ')), title, make('p', 'dialog-tagline', localize(project.tagline)), externalLink(`${copy('projectGithub')} · ${copy('githubLabel')}`, project.github, 'text-link'));
+  const source = externalLink(copy('projectGithub') + ' · ' + copy('githubLabel'), project.github, 'text-link');
+  append(head, eyebrow(project.categories.map(c => localize(categories[c] || c)).join(' / ')), title, make('p', 'dialog-tagline', localize(project.tagline)));
+  if (!embedded) head.append(source);
   const intro = make('p', 'dialog-summary', localize(project.summary));
   const tech = make('div', 'tech-list'); project.tech.forEach(t => tech.append(tag(t)));
   const details = make('div', 'project-details');
@@ -381,7 +386,7 @@ function openProject(project,embedded=false) {
     evidence.id = 'case-evidence';
     const outline = make('nav', 'case-outline');
     outline.setAttribute('aria-label', copy('caseContents'));
-    outline.append(link(copy('evidenceLabel'), '#case-evidence', 'text-link'));
+    outline.append(source, link(copy('evidenceLabel'), '#case-evidence', 'text-link'));
     if (media.length) {
       gallery.id = 'case-media';
       outline.append(link(copy('gallery'), '#case-media', 'text-link'));
