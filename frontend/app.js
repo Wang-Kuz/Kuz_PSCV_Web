@@ -1,7 +1,6 @@
 import {CASE_DEFAULTS} from './engineering-content.js';
 import {caseActions,renderLab,mountJourney} from './journey.js';
 import {guideProjects,customerHeadline,publicDestination,linkedCases} from './lib.js';
-import {mountScrollFlow} from './scroll-flow.js';
 import {renderEngineering,renderAigcGuide,renderContact,mountEngineeringCarousels} from './engineering.js';
 import {organizeSite} from './page-structure.js';
 import {base,applySite,defaults} from './site-config.js';
@@ -429,7 +428,6 @@ addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==parent|
 addEventListener('storage',e=>{if(e.key==='kuz-language'){language=e.newValue==='en'?'en':'zh';render();}});
 
 const query = new URL(location.href).searchParams;
-if (!query.has('preview') && !['home','aigc'].includes(query.get('page') || 'home')) mountScrollFlow({damping:110});
 
 function followLocationHash(event){
  let id;try{id=decodeURIComponent(location.hash.slice(1));}catch{return;}
