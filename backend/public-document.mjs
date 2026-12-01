@@ -1,3 +1,4 @@
+import {publicPortfolio, publicText} from '../frontend/public-text.js';
 import {guideProjects,linkedCases,customerHeadline,publicDestination} from '../frontend/lib.js';
 import {COPY_DEFAULTS} from '../frontend/copy.js';
 import {ENGINEERING_SERVICES,CASE_DEFAULTS} from '../frontend/engineering-content.js';
@@ -22,7 +23,8 @@ const gateways = {
   'workstation-guide':['ws-index','gatewayWorkstationAction']
 };
 
-export function publicDocument(template, data, id, {lang='zh',base='./'}={}) {
+export function publicDocument(template, published, id, {lang='zh',base='./'}={}) {
+  const data=publicPortfolio(published);
   const t=(cn,en)=>lang==='en'?en:cn;
   const local=value=>typeof value==='string'?value:value?.[lang]??value?.zh??value?.en??'';
 
@@ -60,7 +62,7 @@ export function publicDocument(template, data, id, {lang='zh',base='./'}={}) {
       }
     } else if(key==='contact'){
       const {email,wechat}=site.contact || {};
-      if(email)extra+=anchor(email,'mailto:'+email);
+      if(email)extra+=anchor(publicText(email),'mailto:'+email);
       if(wechat)extra+=paragraph(copy('reachWechatId')+' '+wechat);
     } else if(id==='aigc' && ENGINEERING_SERVICES.some(s=>'service-'+s.id===key)){
       const prefix='eng_'+key.slice(8)+'_';
@@ -101,12 +103,13 @@ export function publicDocument(template, data, id, {lang='zh',base='./'}={}) {
   }
   if(!unavailable){
     if(id!=='home' && pages.get('home') && !pages.get('home').hidden)sections.push(anchor(pages.get('home').name,'./'));
+    if (!['home','aigc','projects','rag-lab'].includes(id) && !project) sections.push('<h1>'+escape(page.name)+'</h1>');
     for(const block of page.blocks)if(!block.hidden)sections.push(renderBlock(block));
   }
   const detailVisible=project&&canRead(id,'project-detail');
   const localizedTitles={home:t('个人品宣','Portfolio'),projects:t('项目作品','Project portfolio'),aigc:t('AIGC工程','AIGC Engineering'),'rag-lab':t('工程实验室','Engineering lab')};
   const heading=unavailable?t('此页面暂未开放','Page unavailable'):detailVisible?local(project.name):(page.name&&page.name!==({home:'个人品宣',projects:'项目作品',aigc:'AIGC工程','rag-lab':'工程实验室'})[id]?page.name:localizedTitles[id])||page.name||profile.name;
-  const main='<article class="public-reading">'+(unavailable?paragraph(heading):sections.join(''))+'</article>';
+  const main='<article class="public-reading">'+(unavailable?'<h1>'+escape(heading)+'</h1>':sections.join(''))+'</article>';
   const canonical=base+(id==='home'?(lang==='en'?'?lang=en':''):'?page='+encodeURIComponent(id)+(lang==='en'?'&lang=en':''));
   const first=page?.blocks.find(b=>!b.hidden&&['home','engineering-hero','archive','project-detail','lab-demo'].includes(b.id));
   const description=unavailable?heading:first?.text||(detailVisible?local(project.summary):first?({home:local(profile.intro),aigc:copy('engHeroBody'),projects:copy('projectSearchHint'),'rag-lab':copy('labIntro')})[id]:'')||heading;

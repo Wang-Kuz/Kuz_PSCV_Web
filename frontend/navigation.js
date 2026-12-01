@@ -9,7 +9,8 @@ export function navigation(root,h,{base='',pageId='home',pages=[],languageButton
  for(const l of h.links||[])if(!l.hidden){
    const item=anchor(l.label,l.href);
    const dest=new URL(item.href,location.href);
-   if(!dest.hash && dest.origin===location.origin && dest.pathname===location.pathname && dest.search===location.search) item.setAttribute('aria-current','page');
+   const target = dest.searchParams.get('page') || 'home';
+   if (!dest.hash && dest.origin === location.origin && dest.pathname === location.pathname && (target === pageId || target === 'projects' && pageId.startsWith('project-'))) item.setAttribute('aria-current',target === pageId ? 'page' : 'location');
    primary.append(item);
  }
  const pagesMenu=make('details','page-menu'),summary=make('summary','',en?'Page directory':'页面导航');pagesMenu.append(summary);const list=make('div','page-menu-list');

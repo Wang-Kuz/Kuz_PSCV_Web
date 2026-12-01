@@ -22,3 +22,20 @@ test('home project guide respects published order, hidden details and replacemen
   guide.image='/media/cover.webp';assert.deepEqual(guideProjects(data),[]);
   delete guide.image;guide.buttonHidden=true;assert.deepEqual(guideProjects(data),[]);
 });
+
+test('display text removes emoji sequences while preserving source values, links, punctuation and math', async () => {
+  const {publicPortfolio} = await import('../frontend/public-text.js');
+  const source = {
+    profile: {name: 'Kuz\u{1f680}', headline: {zh: '\u{1f469}\u{1f3fd}\u200d\u{1f4bb}工程 A→B'}},
+    site: {pages:[{id:'a', blocks:[{title:'制度\u{1f1e8}\u{1f1f3}', text:'第1\ufe0f\u20e3条 © ✓ ∑ ☀ ❤', href:'/?q=\u{1f680}'}]}]},
+    projects: [{tech:['Node.js\u2764\ufe0f']}]
+  };
+  const display = publicPortfolio(source);
+  assert.equal(display.profile.name, 'Kuz');
+  assert.equal(display.profile.headline.zh, '工程 A→B');
+  assert.equal(display.site.pages[0].blocks[0].title, '制度');
+  assert.equal(display.site.pages[0].blocks[0].text, '第条 © ✓ ∑ ☀ ❤');
+  assert.equal(display.site.pages[0].blocks[0].href, source.site.pages[0].blocks[0].href);
+  assert.deepEqual(display.projects[0].tech, ['Node.js']);
+  assert.notEqual(source.profile.name, display.profile.name);
+});

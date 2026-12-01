@@ -1,3 +1,4 @@
+import {publicPortfolio} from './public-text.js';
 import {CASE_DEFAULTS} from './engineering-content.js';
 import {caseActions,renderLab,mountJourney} from './journey.js';
 import {guideProjects,customerHeadline,publicDestination,linkedCases} from './lib.js';
@@ -36,7 +37,6 @@ function rememberArchive(){
 let fieldCleanup;
 let motionCleanup;
 let engineeringCleanup,journeyCleanup;
-let lastFocus;
 const localize = value => typeof value === 'string' ? value : value?.[language] ?? value?.zh ?? value?.en ?? '';
 const copy = key => localize(portfolio?.copy?.[key] || defaultCopy[key] || key);
 const safeGithub = value => { try { const url = new URL(value); return url.protocol === 'https:' && url.hostname === 'github.com' ? url.href : 'https://github.com/Wang-Kuz'; } catch { return 'https://github.com/Wang-Kuz'; } };
@@ -99,7 +99,7 @@ function renderHero() {
   const defaultStatus = language === 'zh' ? '构建中 · 持续迭代' : 'Building · Always evolving';
   const availability = localize(portfolio.profile.availability).trim();
   if (availability && availability !== defaultStatus) body.append(status);
-  append(body, title, roles, make('p', 'hero-intro', localize(portfolio.profile.intro)));
+  append(body, roles, title, make('p', 'hero-intro', localize(portfolio.profile.intro)));
   const actions=make('div','hero-actions');
   if(publicDestination(portfolio.site,'aigc','engineering-hero')){
     const primary=link(language==='zh'?'按业务问题找方案':'Explore business needs',base+'/?page=aigc','button-primary');
@@ -149,18 +149,18 @@ function renderStats() {
   const projects = visibleProjects();
   const count = category => projects.filter(p => p.categories?.includes(category)).length;
   const stats = [
-    ['statsRepositories', inventory.repositories?.length || 0, ''], ['statsAI', projects.filter(p => p.categories?.some(c => ['ai', 'agent', 'rag'].includes(c))).length, '01'],
-    ['statsEnterprise', count('enterprise'), '02'], ['statsManagement', count('management'), '03'], ['statsSoftware', count('software'), '04'], ['statsAlgorithm', count('algorithm'), '05'],
+    ['statsRepositories', inventory.repositories?.length || 0], ['statsAI', projects.filter(p => p.categories?.some(c => ['ai', 'agent', 'rag'].includes(c))).length],
+    ['statsEnterprise', count('enterprise')], ['statsManagement', count('management')], ['statsSoftware', count('software')], ['statsAlgorithm', count('algorithm')],
   ];
   const grid = make('div', 'stats-grid reveal');
-  stats.forEach(([key, value, number], index) => {
+  stats.forEach(([key, value], index) => {
     const item = make('div', `stat-item ${index === 0 ? 'stat-primary' : ''}`);
     const valueElement = make('strong', 'stat-number', String(value));
     valueElement.dataset.total = String(value);
     valueElement.setAttribute('aria-hidden', 'true');
     item.setAttribute('role', 'group');
     item.setAttribute('aria-label', copy(key) + ': ' + value);
-    append(item, make('span', 'stat-index', number || '∑'), valueElement, make('span', 'stat-label', copy(key)));
+    append(item, valueElement, make('span', 'stat-label', copy(key)));
     if (index === 0) append(item, make('span', 'stat-snapshot', inventory.fetchedAt?.slice(0, 10) || 'GITHUB'));
     grid.append(item);
   });
@@ -175,9 +175,9 @@ function renderExpertise() {
   const inner = make('div', 'section-inner');
   const intro = append(make('div', 'expertise-intro reveal'), eyebrow(copy('expertiseEyebrow')), heading(copy('expertiseTitle')), make('p', 'section-description', copy('expertiseIntro')));
   const list = make('div', 'expertise-list');
-  [['Full', '01'], ['Agent', '02'], ['Algorithm', '03'], ['FDE', '04']].forEach(([key, number]) => {
+  ['Full', 'Agent', 'Algorithm', 'FDE'].forEach(key => {
     const item = make('div', 'expertise-item reveal');
-    append(item, append(make('span', 'expertise-icon'), lineIcon(key)), make('span', 'expertise-number', number), make('h3', '', copy(`skill${key}Title`)), make('p', '', copy(`skill${key}Body`)));
+    append(item, append(make('span', 'expertise-icon'), lineIcon(key)), make('h3', '', copy(`skill${key}Title`)), make('p', '', copy(`skill${key}Body`)));
     list.append(item);
   });
   append(inner, intro, list); append(section, inner); return section;
@@ -291,14 +291,35 @@ function renderArchiveRows(rows) {
     return matchesCategory && searchable.toLocaleLowerCase().includes(query);
   });
   rows.append(make('p', 'result-count', copy('resultsLabel') + ' · ' + projects.length));
-  if (!projects.length) { rows.append(make('p', 'empty-state', copy('archiveEmpty'))); return; }
-  projects.forEach((project, i) => {
+  if (!projects.length) {
+    rows.append(make('p', 'empty-state', copy('archiveEmpty')));
+    if (projectQuery || need || filter !== 'all') {
+      const reset = button(language === 'zh' ? '清除筛选' : 'Clear filters', 'filter-button', () => {
+        projectQuery = ''; need = ''; filter = 'all';
+        rememberArchive();
+        const section = rows.closest('#archive');
+        const search = section.querySelector('input[type="search"]');
+        search.value = '';
+        section.querySelector('select').value = '';
+        section.querySelector('[data-filter="all"]').click();
+        search.focus();
+      });
+      rows.append(reset);
+    }
+    return;
+  }
+  projects.forEach(project => {
     const article = make('article', 'archive-row');
-    const titleButton = button('', 'archive-project', () => openProject(project));
-    append(titleButton, make('span', 'archive-index', String(i + 1).padStart(2, '0')), append(make('span', 'archive-name'), make('strong', '', localize(project.name)), make('span', '', localize(project.summary))));
-    const tech = make('div', 'archive-tech'); project.tech.slice(0, 3).forEach(t => tech.append(tag(t)));
-    const more = button('', 'round-button', () => openProject(project)); more.append(arrow()); more.setAttribute('aria-label', `${copy('projectExplore')}: ${localize(project.name)}`);
-    append(article, titleButton, tech, externalLink(`${copy('githubLabel')}`, project.github, 'archive-github'), more); rows.append(article);
+    const detail = link('', base + '/?page=project-' + encodeURIComponent(project.id) + '&from=archive', 'archive-project');
+    detail.addEventListener('click', () => {
+      history.replaceState({...history.state, archiveY: scrollY}, '');
+      try { sessionStorage.setItem('kuz-project-return', JSON.stringify({id:project.id, url:location.href, y:scrollY})); } catch {}
+    });
+    append(detail, append(make('span', 'archive-name'), make('strong', '', localize(project.name)), make('span', '', localize(project.summary))));
+    const tech = make('div', 'archive-tech');
+    project.tech.slice(0, 3).forEach(t => tech.append(tag(t)));
+    append(article, detail, tech, externalLink(copy('githubLabel'), project.github, 'archive-github'));
+    rows.append(article);
   });
 }
 
@@ -322,24 +343,19 @@ function renderFooter() {
   const inner = make('div', 'section-inner');
   append(inner, append(make('div', 'footer-cta reveal'), make('h2', '', copy('contactTitle')), append(externalLink(copy('contactAction'), portfolio.profile.github, 'button-primary'), arrow())));
   const base = make('div', 'footer-base');
-  const admin = link('◌', '/Home/editor', 'admin-entry'); admin.title = copy('adminLabel'); admin.setAttribute('aria-label', copy('adminLabel'));
-  append(base, make('span', '', `© ${new Date().getFullYear()} ${portfolio.profile.name || 'KUZ'} · ${copy('footerNote')}`), append(make('div', 'footer-links'), link(`${copy('backTop')} ↑`, '#main')));
+  append(base, make('span', '', `© ${new Date().getFullYear()} ${portfolio.profile.name || 'KUZ'} · ${copy('footerNote')}`), append(make('div', 'footer-links'), link(copy('backTop'), '#main')));
   append(inner, base); footer.append(inner);
 }
 
-function openProject(project,embedded=false) {
-  if(!embedded){history.replaceState({...history.state,archiveY:scrollY},'');
-    try{sessionStorage.setItem('kuz-project-return',JSON.stringify({id:project.id,url:location.href,y:scrollY}));}catch{}
-    location.href=base+'/?page=project-'+encodeURIComponent(project.id)+'&from=archive';return;}
-  const dialog = embedded?make('article','project-page'):$('#project-dialog');
-  lastFocus = document.activeElement;
-  dialog.replaceChildren();
-  const close = button('×', 'dialog-close', () => dialog.close()); close.setAttribute('aria-label', copy('close'));
+function renderProject(project) {
+  const article = make('article', 'project-page');
+  article.id = 'project-detail';
+  article.dataset.editBlock = article.id;
+  article.setAttribute('aria-labelledby', 'project-title');
   const head = make('header', 'dialog-head');
-  const title = make('h2', '', localize(project.name)); title.id = 'dialog-title';
+  const title = make('h1', '', localize(project.name)); title.id = 'project-title';
   const source = externalLink(copy('projectGithub') + ' · ' + copy('githubLabel'), project.github, 'text-link');
   append(head, eyebrow(project.categories.map(c => localize(categories[c] || c)).join(' / ')), title, make('p', 'dialog-tagline', localize(project.tagline)));
-  if (!embedded) head.append(source);
   const intro = make('p', 'dialog-summary', localize(project.summary));
   const tech = make('div', 'tech-list'); project.tech.forEach(t => tech.append(tag(t)));
   const details = make('div', 'project-details');
@@ -347,12 +363,11 @@ function openProject(project,embedded=false) {
   const gallery = make('section', 'media-gallery'); append(gallery, make('h3', 'gallery-title', copy('gallery')));
   const media = (project.media || []).filter(m => /^\/media\/[a-zA-Z0-9._-]+$/.test(m.url));
   if (!media.length) gallery.hidden=true;
-  if (!media.length) append(gallery, append(make('div', 'gallery-empty'), make('span', 'gallery-symbol', '◎'), make('h4', '', copy('galleryEmpty')), make('p', '', copy('galleryEmptyBody'))));
   const images = make('div', 'image-gallery');
   media.forEach(m => {
     const figure = make('figure', `media-item media-${m.type}`);
     if (m.type === 'video') {
-      const video = make('video'); video.src = m.url; video.controls = true; video.preload = 'metadata'; video.playsInline = true;
+      const video = make('video'); video.src = base + m.url; video.controls = true; video.preload = 'metadata'; video.playsInline = true;
       video.setAttribute('aria-label', localize(m.title));
       append(figure, video, make('figcaption', '', localize(m.title)));
       if (m.chapters?.length) {
@@ -368,8 +383,8 @@ function openProject(project,embedded=false) {
       }
       gallery.append(figure);
     } else {
-      const image = make('img'); image.src = m.url; image.alt = localize(m.title); image.loading = 'lazy'; image.decoding = 'async';
-      const a = link('', m.url); a.target = '_blank'; a.rel = 'noopener'; a.setAttribute('aria-label', `${copy('imageOpen')}: ${localize(m.title)}`); a.append(image);
+      const image = make('img'); image.src = base + m.url; image.alt = localize(m.title); image.loading = 'lazy'; image.decoding = 'async';
+      const a = link('', base + m.url); a.target = '_blank'; a.rel = 'noopener'; a.setAttribute('aria-label', `${copy('imageOpen')}: ${localize(m.title)}`); a.append(image);
       append(figure, a, make('figcaption', '', localize(m.title))); images.append(figure);
     }
   });
@@ -382,35 +397,30 @@ function openProject(project,embedded=false) {
     if(choice)choice.textContent=language==='zh'?'关键工程选择':'Engineering decisions';
     evidence.classList.add('case-proof');
   }
-  if (embedded) {
-    evidence.id = 'case-evidence';
-    const outline = make('nav', 'case-outline');
-    outline.setAttribute('aria-label', copy('caseContents'));
-    outline.append(source, link(copy('evidenceLabel'), '#case-evidence', 'text-link'));
-    if (media.length) {
-      gallery.id = 'case-media';
-      outline.append(link(copy('gallery'), '#case-media', 'text-link'));
-    }
-    head.append(outline);
+  evidence.id = 'case-evidence';
+  const outline = make('nav', 'case-outline');
+  outline.setAttribute('aria-label', copy('caseContents'));
+  outline.append(source, link(copy('evidenceLabel'), '#case-evidence', 'text-link'));
+  if (media.length) {
+    gallery.id = 'case-media';
+    outline.append(link(copy('gallery'), '#case-media', 'text-link'));
   }
-  append(dialog, close, head, intro, tech, details, evidence, gallery);
-  if(embedded){close.remove();dialog.id='project-detail';dialog.dataset.editBlock='project-detail';const back=link(language==='zh'?'← 全部项目':'← All projects',base+'/?page=projects','text-link');
-    if(archiveParams.get('from')==='archive'){
-      try{
-        const saved=JSON.parse(sessionStorage.getItem('kuz-project-return')||'null');
-        const url=saved&&new URL(saved.url);
-        if(saved?.id===project.id && url.origin===location.origin && url.pathname===location.pathname && url.searchParams.get('page')==='projects'){
-          back.href=url.href;
-          back.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey)return;sessionStorage.setItem('kuz-archive-position',JSON.stringify({url:url.href,y:saved.y}));};
-        }
-      }catch{}
-    }
-    dialog.prepend(back);$('#main').replaceChildren(dialog);return;}
-  dialog.showModal(); document.body.classList.add('dialog-open'); close.focus();
+  head.append(outline);
+  const back = link(language === 'zh' ? '全部项目' : 'All projects', base+'/?page=projects', 'text-link back-link');
+  if (archiveParams.get('from') === 'archive') {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem('kuz-project-return') || 'null');
+      const url = saved && new URL(saved.url);
+      if (saved?.id === project.id && url.origin === location.origin && url.pathname === location.pathname && url.searchParams.get('page') === 'projects') {
+        back.href = url.href;
+        back.addEventListener('click', () => sessionStorage.setItem('kuz-archive-position', JSON.stringify({url:url.href, y:saved.y})));
+      }
+    } catch {}
+  }
+  append(article, back, head, intro, tech, details, evidence, gallery);
+  $('#main').replaceChildren(article);
 }
 
-$('#project-dialog').addEventListener('close', () => { $$('#project-dialog video').forEach(v => v.pause()); document.body.classList.remove('dialog-open'); lastFocus?.focus(); });
-$('#project-dialog').addEventListener('click', event => { if (event.target === event.currentTarget) { const r = event.currentTarget.getBoundingClientRect(); if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) event.currentTarget.close(); } });
 document.addEventListener('keydown', event => { if (event.altKey && event.shiftKey && event.code === 'KeyE') location.href = '/Home/editor'; });
 
 
@@ -429,8 +439,11 @@ function render() {
     document.title=(language==='zh'?'工程实验室':'Engineering Lab')+' · KUZ';
     $('#main').replaceChildren(renderLab({copy,base,portfolio,localize}),renderContact({copy,base,site:portfolio.site}));
   }
-  else if(route==='projects')$('#main').replaceChildren(renderArchive());
-  else if(route.startsWith('project-')){const project=visibleProjects().find(p=>'project-'+p.id===route);if(project)openProject(project,true);else $('#main').replaceChildren(make('p','cms-page',language==='zh'?'项目暂未公开。':'Project unavailable.'));}
+  else if (route === 'projects') {
+    document.title = (language === 'zh' ? '项目作品' : 'Projects') + ' · ' + (portfolio.profile.name || 'KUZ');
+    $('#main').replaceChildren(renderArchive());
+  }
+  else if(route.startsWith('project-')){const project=visibleProjects().find(p=>'project-'+p.id===route);if(project){document.title=localize(project.name)+' · '+(portfolio.profile.name||'KUZ');renderProject(project);}else $('#main').replaceChildren(make('p','cms-page',language==='zh'?'项目暂未公开。':'Project unavailable.'));}
   else $('#main').replaceChildren(renderHero(), renderManifest(), renderStats(), renderExpertise(), renderWork(), renderAigcGuide({copy,base}), renderGateway('projects'), renderGateway('workstation'), renderAbout(),renderContact({copy,base,site:portfolio.site}));
   applySite(portfolio); journeyCleanup=mountJourney({base,route,portfolio,copy,localize}); renderFooter(); fieldCleanup = mountFields(); motionCleanup = mountMotion(); engineeringCleanup=mountEngineeringCarousels();
 }
@@ -439,7 +452,9 @@ function render() {
 try {
   const responses = await Promise.all([fetch('/api/portfolio'), fetch('/api/repositories')]);
   if (responses.some(response => !response.ok)) throw new Error('Unable to load portfolio');
-  [portfolio, inventory] = await Promise.all(responses.map(response => response.json()));
+  const [published, repositories] = await Promise.all(responses.map(response => response.json()));
+  portfolio = publicPortfolio(published);
+  inventory = repositories;
   render();
   if(location.hash)requestAnimationFrame(followLocationHash);
   else if(archiveParams.get('page')==='projects'){
@@ -454,7 +469,7 @@ try {
   console.error(error);
 }
 
-addEventListener('message',event=>{if(parent===window||event.source!==parent||event.origin!==location.origin||!new URL(location.href).searchParams.has('preview'))return;if(event.data?.type==='kuz-preview'&&event.data.portfolio?.profile){portfolio=event.data.portfolio;render();}});
+addEventListener('message',event=>{if(parent===window||event.source!==parent||event.origin!==location.origin||!new URL(location.href).searchParams.has('preview'))return;if(event.data?.type==='kuz-preview'&&event.data.portfolio?.profile){portfolio=publicPortfolio(event.data.portfolio);render();}});
 
 if(parent!==window&&new URL(location.href).searchParams.has('preview'))parent.postMessage({type:'kuz-preview-ready'},location.origin);
 
