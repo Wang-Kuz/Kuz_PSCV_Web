@@ -11,6 +11,7 @@ Project: `{id:slug, name:{zh,en}, tagline:{zh,en}, summary:{zh,en}, role:{zh,en}
 
 ## HTTP
 - GET /api/portfolio returns a published projection. A hidden ancestor closes its descendants. Source URLs require a public match in the GitHub inventory. The projection excludes historical workstation records, hidden copy, unregistered workstations and editor metadata.
+- GET /api/portfolio?scope=workstation&page=ws-index returns `{site:{publicView:true,header,pages}}` after the same publication checks. With no page argument the current page is `ws-index`. Each published workstation route has its ID, name, parent and path. Only the requested public workstation page carries its complete block list and optional page-specific header. Other pages receive the directory’s published button IDs, URLs, labels, and button visibility for links between tools, plus the directory’s configured card exclusions. A published `projects` page contributes its ID for the homepage link. Headers include their validated workstation links. An unknown or unpublished page receives no blocks of its own. This response is a read-only visitor view. Existing portfolio readers and authenticated Home previews keep their original contracts.
 - GET /api/repositories returns the inventory timestamp, aggregate total, and confirmed public repository names and URLs.
 - Authenticated Home uses GET /api/editor/portfolio and /api/editor/repositories for full editable records. GET /api/editor/preview?page=ID returns a registered template with a base for its assets, including eligible hidden pages. GET/HEAD /api/editor/media/<file> reads unpublished draft files and supports ranges. These routes and /api/analytics require the local X-CSRF-Token and stay outside the public proxy allowlist.
 - GET /api/session -> `{token:string}` (local session capability). All mutations require `X-CSRF-Token` and same-origin check; reject foreign Origin and unexpected Host.
@@ -20,7 +21,7 @@ Project: `{id:slug, name:{zh,en}, tagline:{zh,en}, summary:{zh,en}, role:{zh,en}
 - POST /api/github/sync -> reads through gh CLI (existing auth) or public GitHub API; updates metadata inventory and README generated markers only, no fabricated case studies or runtime data overwrite; returns inventory. GitHub read only (no push from backend).
 - GET /api/health -> `{ok:true,app:'kuz-pscv'}`.
 - GET/HEAD / and /index.html serve public HTML from the same published content. Use ?page=ID, ?lang=en or ?format=text. Public ?preview never grants private access.
-- Workstation HTML must be in the current 26-page registry and published. Supporting static files use an explicit allowlist. Retired personal pages, runtime data files and debugging pages return 404.
+- Workstation HTML must be in the current 35-page registry and published. Supporting static files use an explicit allowlist. Retired personal pages, runtime data files and debugging pages return 404.
 
 The shared public projection lives in frontend/published-view.js. The CMS uses publishedSite(site, projects, {includeHidden:true}) for eligible editable IDs and publishedPortfolio(draft, inventory) for preview content. The public frontend never receives the original inventory or saved historical records.
 

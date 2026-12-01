@@ -303,3 +303,63 @@ test('all curated stories remain readable, while source URLs require a public in
     assert.equal((await f.editor()).projects[0].github,source);
   }
 });
+
+test('workstation configuration retains published navigation and current CMS blocks without portfolio records',async t=>{
+  const f=await fixture(t),draft=await f.editor();
+  const find=id=>draft.site.pages.find(p=>p.id===id);
+  const studio=find('ws-studio'),records=find('ws-tools-records');
+  const action=studio.blocks.find(b=>b.id==='button-lab-records');
+  action.href='/?page=project-demo#case-evidence';action.buttonLabel='Open evidence';
+  studio.blocks=studio.blocks.filter(b=>b.id!=='button-lab-uuid');
+  studio.blocks.find(b=>b.id==='button-lab-ndjson').buttonHidden=true;
+  studio.hiddenTools=['ws-tools-image'];
+  find('ws-tools-sha256').hidden=true;
+  records.blocks=records.blocks.filter(b=>b.id!=='intro');
+  records.blocks.find(b=>b.id==='name').title='Custom record converter';
+  records.header={brand:'Data team',links:[{label:'Case',href:'/?page=project-demo#case-evidence'}]};
+  draft.site.header.links=[{label:'Projects',href:'/?page=projects'}, {label:'Contact',href:'#contact',hidden:true}];
+  draft.profile.intro=bi('PORTFOLIO_ONLY_SENTINEL');
+  assert.equal((await f.save(draft)).status,200);
+
+  const get=async query=>(await fetch(f.base+'/api/portfolio'+query)).json();
+  const full=await get(''),scope=page=>get('?scope=workstation'+(page?'&page='+page:''));
+  const pub=new Map(full.site.pages.map(p=>[p.id,p]));
+  const headers=h=>Object.fromEntries(['visible','autoHide','brand','logo','workstationLinks'].filter(key=>Object.hasOwn(h,key)).map(key=>[key,h[key]]));
+  const expected=full.site.pages.filter(p=>p.legacy);
+  for(const page of expected) {
+    const slim=await scope(page.id);
+    assert.deepEqual(Object.keys(slim),['site']);
+    assert.equal(slim.site.publicView,true);
+    assert.deepEqual(slim.site.header,headers(full.site.header));
+    assert.deepEqual(slim.site.pages.filter(p=>p.legacy).map(p=>[p.id,p.name,p.parent,p.legacy]),expected.map(p=>[p.id,p.name,p.parent,p.legacy]));
+    assert.deepEqual(slim.site.pages.filter(p=>!p.legacy),[{id:'projects'}]);
+    const current=slim.site.pages.find(p=>p.id===page.id);
+    assert.deepEqual(current.blocks,page.blocks,page.id);
+    if(page.header)assert.deepEqual(current.header,headers(page.header));
+    for(const other of slim.site.pages.filter(p=>p.id!==page.id && p.id!=='ws-studio')) {
+      assert.ok(!Object.hasOwn(other,'blocks') && !Object.hasOwn(other,'header'),other.id);
+    }
+  }
+  const detail=await scope(records.id),catalogue=detail.site.pages.find(p=>p.id===studio.id);
+  assert.equal(detail.site.pages.find(p=>p.id===records.id).blocks.some(b=>b.id==='intro'),false);
+  assert.equal(detail.site.pages.some(p=>p.id==='ws-tools-sha256'),false);
+  assert.deepEqual(catalogue.hiddenTools,pub.get('ws-studio').hiddenTools);
+  assert.deepEqual(catalogue.blocks.find(b=>b.id===action.id),{id:action.id,href:action.href,buttonLabel:action.buttonLabel});
+  assert.equal(catalogue.blocks.some(b=>b.id==='button-lab-uuid'||b.id==='button-lab-ndjson'),false);
+  assert.doesNotMatch(JSON.stringify(detail),/PORTFOLIO_ONLY_SENTINEL|\bcaseLinks\b/);
+  assert.deepEqual(await scope(),await scope('ws-index'));
+  assert.deepEqual(await get('?scope=unknown'),full);
+  const unpublished=await get('?scope=workstation&page=ws-tools-sha256&includeHidden=true&preview=1');
+  assert.ok(!unpublished.site.pages.some(p=>p.id==='ws-tools-sha256'));
+  assert.ok(!unpublished.site.pages.some(p=>p.id!=='ws-studio'&&p.blocks));
+  const jump=await fetch(f.base+'/?page=ws-tools-records&lang=en',{redirect:'manual'});
+  assert.equal(jump.headers.get('location'),'/workstation/tools/records.html?lang=en');
+
+  const fullDraft=await f.editor();
+  assert.ok(fullDraft.site.pages.find(p=>p.id==='ws-tools-sha256').hidden);
+  fullDraft.site.pages.find(p=>p.id==='ws-studio').hidden=true;
+  assert.equal((await f.save(fullDraft)).status,200);
+  const closed=await scope('ws-tools-records');
+  assert.deepEqual(closed.site.pages.filter(p=>p.legacy).map(p=>p.id),['ws-index']);
+  assert.ok(!closed.site.header.workstationLinks.some(l=>l.href==='/workstation/studio.html'));
+});

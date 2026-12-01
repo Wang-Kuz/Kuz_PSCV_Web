@@ -113,6 +113,39 @@ async function sendFile(req, res, file, media = false) {
   const stream = createReadStream(file, { start, end }); stream.on('error', () => res.destroy()); res.on('close', () => stream.destroy()); stream.pipe(res);
 }
 
+// The browser already has the complete workstation registry. Other tool pages
+// contribute destinations, while only the requested template renders CMS blocks.
+function workstationConfig(site,currentId) {
+  function header(source) {
+    const {visible,autoHide,brand,logo,workstationLinks}=source;
+    return {visible,autoHide,brand,logo,workstationLinks};
+  }
+  const pages=[];
+  for(const page of site.pages) {
+    if(!page.legacy || workstationRoutes.get(page.legacy)!==page.id) {
+      // The homepage has a separate projects button. Navigation links, including
+      // deep links into other pages, were already checked by publishedSite.
+      if(page.id==='projects')pages.push({id:'projects'});
+      continue;
+    }
+    const {id,name,parent,legacy}=page;
+    const item={id,name,parent,legacy};
+    if(id===currentId) {
+      item.blocks=page.blocks;
+      if(page.header)item.header=header(page.header);
+    }
+    if(id==='ws-studio') {
+      if(page.hiddenTools)item.hiddenTools=page.hiddenTools;
+      if(id!==currentId) {
+        item.blocks=page.blocks.filter(b=>b.id.startsWith('button-')).map(({id,href,buttonHidden,buttonLabel})=>
+          ({id,href,buttonHidden,buttonLabel}));
+      }
+    }
+    pages.push(item);
+  }
+  return {site:{publicView:true,header:header(site.header),pages}};
+}
+
 export async function createApp({ root = projectRoot, dataDir = path.join(root, 'local-data'), sync = syncGithub, workstationRoot=path.resolve(process.env.WORKSTATION_ROOT||path.join(projectRoot,'../Personal-Workstation/project')) } = {}) {
   const uploads = path.join(dataDir, 'uploads'); const backups = path.join(dataDir, 'backups'); const runtime = path.join(dataDir, 'portfolio.json');
   await Promise.all([mkdir(uploads, { recursive: true }), mkdir(backups, { recursive: true })]);
@@ -132,6 +165,10 @@ export async function createApp({ root = projectRoot, dataDir = path.join(root, 
     try{return await readJson(path.join(dataDir,'repositories.json'));}
     catch(error){if(error.code!=='ENOENT')throw error;try{return await readJson(path.join(root,'data','repositories.json'));}
       catch(seedError){if(seedError.code!=='ENOENT')throw seedError;return {repositories:[]};}}
+  };
+  const publicSite=async()=>{
+    const full=await current();
+    return publishedSite(full.site,full.projects);
   };
   const published=async()=>{
     const [full,repos]=await Promise.all([current(),inventory()]);
@@ -161,7 +198,7 @@ export async function createApp({ root = projectRoot, dataDir = path.join(root, 
       if (req.method === 'GET' && pathname === '/api/visit') {
         const page=url.searchParams.get('page')||'home';
         if(!/^[a-zA-Z0-9_-]{1,100}$/.test(page))throw new HttpError(400,'Invalid page');
-        if(!(await published()).site.pages.some(p=>p.id===page))throw new HttpError(404,'Page not found');
+        if(!(await publicSite()).pages.some(p=>p.id===page))throw new HttpError(404,'Page not found');
         const stage=url.searchParams.get('stage'),topic=url.searchParams.get('topic');
         if((stage!==null||topic!==null) && (!['view','demo','case','contact'].includes(stage)||!JOURNEY_TOPICS.includes(topic)))throw new HttpError(400,'Unknown interaction');
         const visitor=String(req.headers['x-real-ip']||req.socket.remoteAddress),visitKey=[visitor,page,stage,topic].join('|'),now=Date.now();
@@ -188,7 +225,12 @@ export async function createApp({ root = projectRoot, dataDir = path.join(root, 
       }
       if (req.method==='GET' && pathname==='/api/editor/portfolio')return json(res,200,await current());
       if (req.method==='GET' && pathname==='/api/editor/repositories')return json(res,200,await inventory());
-      if (req.method==='GET' && pathname==='/api/portfolio')return json(res,200,await published());
+      if(req.method==='GET' && pathname==='/api/portfolio') {
+        if(url.searchParams.get('scope')==='workstation') {
+          return json(res,200,workstationConfig(await publicSite(),url.searchParams.get('page') || 'ws-index'));
+        }
+        return json(res,200,await published());
+      }
       if (req.method==='GET' && pathname==='/api/repositories') {
         const all=await inventory();
         const repositories=all.repositories.filter(r=>r.visibility?.toLowerCase()==='public').map(({name,url})=>({name,url,visibility:'public'}));
@@ -254,7 +296,7 @@ export async function createApp({ root = projectRoot, dataDir = path.join(root, 
         if(isWorkstation) {
           const route=workstationRoutes.get(pathname);
           if(route){
-            const {site}=await published();
+            const site=await publicSite();
             const page=site.pages.find(p=>p.id===route);
             if(!page)throw new HttpError(404,'Page not found');
             const file=path.join(workstationRoot,pathname.slice('/workstation/'.length));
