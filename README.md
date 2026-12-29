@@ -1,5 +1,12 @@
 # Kuz — Personal Showcase & CV
 
+## 项目交接 · 2026-12-29
+
+[首页](README.md) · [项目范围](PROJECT.md) · [计划](PLAN.md) · [状态](STATUS.md) · [协作规则](AGENTS.md) · [变更日志](变更与发布日志.md) · [版本核验](版本核验清单.md)
+
+[GitHub · Wang-Kuz/Kuz_PSCV_Web](https://github.com/Wang-Kuz/Kuz_PSCV_Web)
+
+
 一个持续生长的双语个人作品集：全栈开发、Agent 工程、算法实践与 FDE。以真实项目为线索，用产品叙事展示从问题分析、技术实现到交付的能力。
 
 A bilingual, locally hosted portfolio for full-stack development, Agent engineering, algorithms and forward-deployed engineering. Curated project stories, editable content, and a local media library.
