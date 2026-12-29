@@ -1,0 +1,9 @@
+# Windows local links and local-only project records
+*.lnk
+*.url
+**/仅本机/
+**/本机分类索引.html
+**/本机资料.md
+**/本机清单.csv
+desktop.ini
+Thumbs.db

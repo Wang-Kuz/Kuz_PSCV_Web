@@ -1,5 +1,8 @@
 # Kuz — Personal Showcase & CV
 
+**项目文件**　[代码工程](00-%E9%A1%B9%E7%9B%AE%E6%96%87%E4%BB%B6/01-%E4%BB%A3%E7%A0%81%E5%B7%A5%E7%A8%8B/README.md) · [项目文档](00-%E9%A1%B9%E7%9B%AE%E6%96%87%E4%BB%B6/02-%E9%A1%B9%E7%9B%AE%E6%96%87%E6%A1%A3/README.md) · [业务材料](00-%E9%A1%B9%E7%9B%AE%E6%96%87%E4%BB%B6/03-%E4%B8%9A%E5%8A%A1%E6%9D%90%E6%96%99/README.md) · [部署交付](00-%E9%A1%B9%E7%9B%AE%E6%96%87%E4%BB%B6/04-%E9%83%A8%E7%BD%B2%E4%BA%A4%E4%BB%98/README.md) · [历史归档](00-%E9%A1%B9%E7%9B%AE%E6%96%87%E4%BB%B6/05-%E5%8E%86%E5%8F%B2%E5%BD%92%E6%A1%A3/README.md)
+
+
 ## 项目交接 · 2026-12-29
 
 [首页](README.md) · [项目范围](PROJECT.md) · [计划](PLAN.md) · [状态](STATUS.md) · [协作规则](AGENTS.md) · [变更日志](变更与发布日志.md) · [版本核验](版本核验清单.md)
